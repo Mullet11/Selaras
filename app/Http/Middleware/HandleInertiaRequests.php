@@ -2,49 +2,58 @@
 
 namespace App\Http\Middleware;
 
-use Illuminate\Foundation\Inspiring;
+use App\Models\Order;
+use App\Models\Product;
+use App\Models\Stock;
+use App\Models\StockMovement;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
 {
-    /**
-     * The root template that's loaded on the first page visit.
-     *
-     * @see https://inertiajs.com/server-side-setup#root-template
-     *
-     * @var string
-     */
     protected $rootView = 'app';
 
-    /**
-     * Determines the current asset version.
-     *
-     * @see https://inertiajs.com/asset-versioning
-     */
     public function version(Request $request): ?string
     {
         return parent::version($request);
     }
 
     /**
-     * Define the props that are shared by default.
-     *
-     * @see https://inertiajs.com/shared-data
+     * Data yang dikirim ke setiap halaman.
+     * Hanya kirim yang perlu: tanpa email, password, atau token (tech.md §8.1, S14).
+     * Flag `can` hanya untuk menyembunyikan menu; pengamanan tetap di Policy server.
      *
      * @return array<string, mixed>
      */
     public function share(Request $request): array
     {
-        [$message, $author] = str(Inspiring::quotes()->random())->explode('-');
+        $user = $request->user();
 
-        return array_merge(parent::share($request), [
+        return [
             ...parent::share($request),
             'name' => config('app.name'),
-            'quote' => ['message' => trim($message), 'author' => trim($author)],
             'auth' => [
-                'user' => $request->user(),
+                'user' => $user ? [
+                    'id' => $user->id,
+                    'name' => $user->name,
+                    'role' => $user->role->value,
+                    'role_label' => $user->role->label(),
+                ] : null,
+                'can' => $user ? [
+                    'manageProducts' => $user->can('create', Product::class),
+                    'manageStock' => $user->can('restock', Stock::class),
+                    'cancelOrders' => $user->can('cancel', Order::class),
+                    'viewAudit' => $user->can('viewAny', StockMovement::class),
+                    'manageUsers' => $user->can('viewAny', User::class),
+                    'viewReports' => $user->can('view-reports'),
+                    'oversellTest' => $user->can('oversell-test'),
+                ] : null,
             ],
-        ]);
+            'flash' => [
+                'success' => fn () => $request->session()->get('success'),
+                'error' => fn () => $request->session()->get('error'),
+            ],
+        ];
     }
 }

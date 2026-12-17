@@ -11,7 +11,11 @@ defineProps<Props>();
 const isOpen = ref(true);
 
 onMounted(() => {
-    isOpen.value = localStorage.getItem('sidebar') !== 'false';
+    // Desktop (≥ 1024px): sidebar terbuka. Tablet: hanya ikon (design.md §7).
+    // HP (< 768px) memakai menu laci (sheet) bawaan komponen sidebar.
+    // Pilihan pengguna (tombol buka/tutup) disimpan dan dipakai lagi.
+    const saved = localStorage.getItem('sidebar');
+    isOpen.value = saved !== null ? saved === 'true' : window.innerWidth >= 1024;
 });
 
 const handleSidebarChange = (open: boolean) => {

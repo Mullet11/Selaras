@@ -1,40 +1,26 @@
 <script setup lang="ts">
+import EmptyState from '@/components/EmptyState.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
-import { type BreadcrumbItem } from '@/types';
-import { Head } from '@inertiajs/vue3';
-import PlaceholderPattern from '../components/PlaceholderPattern.vue';
+import { type BreadcrumbItem, type SharedData } from '@/types';
+import { Head, usePage } from '@inertiajs/vue3';
+import { LayoutGrid } from 'lucide-vue-next';
 
-const breadcrumbs: BreadcrumbItem[] = [
-    {
-        title: 'Dashboard',
-        href: '/dashboard',
-    },
-];
+const breadcrumbs: BreadcrumbItem[] = [{ title: 'Dasbor', href: '/' }];
 
-defineProps<{
-    name?: string;
-}>();
+const page = usePage<SharedData>();
 </script>
 
 <template>
-    <Head title="Dashboard" />
+    <Head title="Dasbor" />
 
     <AppLayout :breadcrumbs="breadcrumbs">
-        <div class="flex h-full flex-1 flex-col gap-4 rounded-xl p-4">
-            <div class="grid auto-rows-min gap-4 md:grid-cols-3">
-                <div class="relative aspect-video overflow-hidden rounded-xl border border-sidebar-border/70 dark:border-sidebar-border">
-                    <PlaceholderPattern />
-                </div>
-                <div class="relative aspect-video overflow-hidden rounded-xl border border-sidebar-border/70 dark:border-sidebar-border">
-                    <PlaceholderPattern />
-                </div>
-                <div class="relative aspect-video overflow-hidden rounded-xl border border-sidebar-border/70 dark:border-sidebar-border">
-                    <PlaceholderPattern />
-                </div>
-            </div>
-            <div class="relative min-h-[100vh] flex-1 rounded-xl border border-sidebar-border/70 dark:border-sidebar-border md:min-h-min">
-                <PlaceholderPattern />
-            </div>
-        </div>
+        <h1 class="text-xl font-bold text-ink">Halo, {{ page.props.auth.user?.name }}</h1>
+        <p class="mb-6 text-sm text-ink-muted">Anda masuk sebagai {{ page.props.auth.user?.role_label }}.</p>
+
+        <EmptyState
+            :icon="LayoutGrid"
+            title="Ringkasan stok segera hadir"
+            description="Kartu ringkasan, grafik penjualan per marketplace, dan daftar stok menipis akan tampil di sini."
+        />
     </AppLayout>
 </template>

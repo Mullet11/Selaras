@@ -33,6 +33,9 @@ class AuthenticatedSessionController extends Controller
 
         $request->session()->regenerate();
 
+        // Catat waktu login terakhir (last_login_at tidak mass-assignable)
+        $request->user()->forceFill(['last_login_at' => now()])->save();
+
         return redirect()->intended(route('dashboard', absolute: false));
     }
 
@@ -46,6 +49,6 @@ class AuthenticatedSessionController extends Controller
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect('/');
+        return redirect()->route('login');
     }
 }

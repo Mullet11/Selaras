@@ -41,7 +41,10 @@ class LoginRequest extends FormRequest
     {
         $this->ensureIsNotRateLimited();
 
-        if (! Auth::attempt($this->only('email', 'password'), $this->boolean('remember'))) {
+        // Pengguna nonaktif ditolak dengan pesan yang sama seperti kata sandi salah (pesan generik)
+        $isActive = fn ($user) => $user->is_active;
+
+        if (! Auth::attemptWhen($this->only('email', 'password'), $isActive, $this->boolean('remember'))) {
             RateLimiter::hit($this->throttleKey());
 
             throw ValidationException::withMessages([
