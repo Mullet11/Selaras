@@ -1,34 +1,38 @@
 <?php
 
+use App\Http\Controllers\MarketplaceController;
+use App\Http\Controllers\OrderSimulationController;
+use App\Http\Controllers\ProductController;
 use App\Models\Order;
-use App\Models\Product;
-use App\Models\Stock;
 use App\Models\StockMovement;
 use App\Models\User;
+use App\Http\Controllers\StockController;
 use Illuminate\Support\Facades\Route;
 
 /*
 | Semua halaman aplikasi butuh login dan akun aktif (tech.md §10).
-| Halaman modul masih "Segera hadir" (Fase 4); isinya dibangun di Fase 5.
-| Izin dicek di server lewat middleware `can:` (Policy/Gate), bukan hanya di menu.
+| Izin dicek di server: middleware `can:` atau $this->authorize() / Form Request di controller.
 */
 Route::middleware(['auth', 'active'])->group(function () {
     Route::inertia('/', 'Dashboard')->name('dashboard');
 
-    Route::inertia('/products', 'ComingSoon', ['title' => 'Produk'])
-        ->middleware('can:viewAny,'.Product::class)->name('products.index');
-    Route::inertia('/products/create', 'ComingSoon', ['title' => 'Tambah produk'])
-        ->middleware('can:create,'.Product::class)->name('products.create');
+    // Produk
+    Route::resource('products', ProductController::class)->except(['show']);
 
-    Route::inertia('/stock', 'ComingSoon', ['title' => 'Stok Pusat'])
-        ->middleware('can:viewAny,'.Stock::class)->name('stock.index');
+    // Stok Pusat
+    Route::get('/stock', [StockController::class, 'index'])->name('stock.index');
+    Route::post('/stock/{product}/restock', [StockController::class, 'restock'])->name('stock.restock');
+    Route::post('/stock/{product}/adjust', [StockController::class, 'adjust'])->name('stock.adjust');
 
-    Route::inertia('/marketplaces', 'ComingSoon', ['title' => 'Marketplace'])
+    // Marketplace (dipolling tiap 5 detik, jadi dibatasi 60 request/menit)
+    Route::get('/marketplaces', [MarketplaceController::class, 'index'])
         ->middleware('throttle:60,1')->name('marketplaces.index');
 
-    Route::inertia('/simulation', 'ComingSoon', ['title' => 'Simulasi Pesanan'])
-        ->middleware('can:create,'.Order::class)->name('simulation.index');
+    // Simulasi pesanan
+    Route::get('/simulation', [OrderSimulationController::class, 'index'])->name('simulation.index');
+    Route::post('/simulation/orders', [OrderSimulationController::class, 'store'])->name('simulation.store');
 
+    // Modul berikut dibangun di Fase 5 tahap berikutnya
     Route::inertia('/orders', 'ComingSoon', ['title' => 'Pesanan'])
         ->middleware('can:viewAny,'.Order::class)->name('orders.index');
 

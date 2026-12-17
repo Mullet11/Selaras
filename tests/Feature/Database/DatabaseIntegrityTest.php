@@ -19,7 +19,8 @@ function dalamSavepoint(Closure $query): mixed
     return DB::transaction($query);
 }
 
-function produkDenganStok(int $quantity = 3): Product
+/** Produk + baris stok langsung di DB, sengaja tanpa StockService (yang diuji di sini constraint-nya). */
+function produkMentah(int $quantity = 3): Product
 {
     $product = Product::factory()->create();
     $product->stock()->create(['quantity' => $quantity]);
@@ -28,7 +29,7 @@ function produkDenganStok(int $quantity = 3): Product
 }
 
 test('stok tidak bisa dibuat negatif oleh CHECK constraint', function () {
-    $product = produkDenganStok();
+    $product = produkMentah();
 
     expect(fn () => dalamSavepoint(fn () => DB::table('stock')->where('product_id', $product->id)->update(['quantity' => -1])))
         ->toThrow(QueryException::class, 'stock_qty_nonnegative');
@@ -38,7 +39,7 @@ test('stok tidak bisa dibuat negatif oleh CHECK constraint', function () {
 
 describe('audit log stock_movements append-only', function () {
     beforeEach(function () {
-        $product = produkDenganStok();
+        $product = produkMentah();
         $user = User::factory()->role(Role::Owner)->create();
 
         $this->movement = StockMovement::create([
@@ -70,7 +71,7 @@ describe('audit log stock_movements append-only', function () {
 });
 
 test('penyesuaian stok tanpa alasan ditolak database', function () {
-    $product = produkDenganStok();
+    $product = produkMentah();
     $user = User::factory()->create();
 
     expect(fn () => dalamSavepoint(fn () => DB::table('stock_movements')->insert([
@@ -84,7 +85,7 @@ test('penyesuaian stok tanpa alasan ditolak database', function () {
 });
 
 test('delta harus sama dengan qty_after - qty_before', function () {
-    $product = produkDenganStok();
+    $product = produkMentah();
     $user = User::factory()->create();
 
     expect(fn () => dalamSavepoint(fn () => DB::table('stock_movements')->insert([

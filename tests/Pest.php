@@ -44,7 +44,29 @@ expect()->extend('toBeOne', function () {
 |
 */
 
-function something()
+/** Tiga toko simulasi (Shopee, Tokopedia, TikTok Shop). */
+function tokoSimulasi(): \Illuminate\Support\Collection
 {
-    // ..
+    (new \Database\Seeders\MarketplaceSeeder)->run();
+
+    return \App\Models\Marketplace::orderBy('id')->get();
+}
+
+/**
+ * Produk dengan stok awal lewat StockService, tayang di toko yang diberikan (default: semua).
+ *
+ * @param  list<int>|null  $listedIds
+ */
+function produkDenganStok(int $qty, ?array $listedIds = null, array $attributes = []): \App\Models\Product
+{
+    $toko = tokoSimulasi();
+    $user = \App\Models\User::factory()->role(\App\Enums\Role::Owner)->create();
+    $product = \App\Models\Product::factory()->create($attributes);
+
+    \Illuminate\Support\Facades\DB::transaction(function () use ($product, $qty, $listedIds, $toko, $user) {
+        app(\App\Services\MarketplaceSyncService::class)->setListings($product, $listedIds ?? $toko->pluck('id')->all(), 0);
+        app(\App\Services\StockService::class)->createInitial($product, $qty, $user);
+    });
+
+    return $product->fresh(['stock', 'listings']);
 }

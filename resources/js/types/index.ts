@@ -60,6 +60,66 @@ export interface SharedData {
 
 export type BreadcrumbItemType = BreadcrumbItem;
 
+/** Paginator Laravel lewat API Resource (data + meta). */
+export interface Paginated<T> {
+    data: T[];
+    meta: {
+        current_page: number;
+        last_page: number;
+        total: number;
+        from: number | null;
+        to: number | null;
+        links: { url: string | null; label: string; active: boolean }[];
+    };
+}
+
+export interface MarketplaceOption {
+    id: number;
+    code: string;
+    name: string;
+}
+
+export interface Product {
+    id: number;
+    sku: string;
+    name: string;
+    category: string;
+    price: number;
+    min_stock: number;
+    quantity?: number | null;
+    listed_marketplace_ids?: number[];
+}
+
+/** Isian form produk (Tambah/Ubah). */
+export type ProductFormData = {
+    sku: string;
+    name: string;
+    category: string;
+    price: number | string;
+    min_stock: number | string;
+    initial_stock?: number | string;
+    marketplaces: number[];
+};
+
+export interface Listing {
+    id: number;
+    product_id: number;
+    marketplace_id: number;
+    synced_qty: number;
+    is_listed: boolean;
+    synced_at: string | null;
+}
+
+export interface StockRow {
+    id: number;
+    sku: string;
+    name: string;
+    min_stock: number;
+    quantity: number;
+    updated_at: string | null;
+    listings: Listing[];
+}
+
 /** Kolom untuk komponen DataTable. */
 export interface TableColumn {
     key: string;

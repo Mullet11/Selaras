@@ -27,6 +27,17 @@ export default {
                 md: '6px', // tombol, input, select
                 sm: '4px',
             },
+            // Kedipan angka stok yang berubah: 600 ms, satu kali (design.md §6.1).
+            // Dipakai dengan `motion-safe:` agar mati bila prefers-reduced-motion.
+            keyframes: {
+                flash: {
+                    '0%': { backgroundColor: '#E5F2EE' },
+                    '100%': { backgroundColor: 'transparent' },
+                },
+            },
+            animation: {
+                flash: 'flash 600ms ease-out 1',
+            },
             boxShadow: {
                 float: '0 8px 24px rgba(22,32,46,.18)', // hanya modal & toast
             },
