@@ -1,0 +1,63 @@
+/* Font Plus Jakarta Sans di-self-host (tanpa CDN), bobot 400/600/700 saja (design.md §4) */
+@import '@fontsource/plus-jakarta-sans/400.css';
+@import '@fontsource/plus-jakarta-sans/600.css';
+@import '@fontsource/plus-jakarta-sans/700.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/*
+ * Palet "Rak dan Nota" (design.md §3.6) untuk variabel shadcn-vue.
+ * Nilai ditulis dalam format HSL "h s% l%" karena tailwind.config.js memakai hsl(var(--x)).
+ * Hex asli ditulis di komentar agar mudah dicocokkan dengan design.md.
+ * Mode gelap dimatikan, jadi tidak ada blok .dark.
+ */
+@layer base {
+    :root {
+        --background: 210 21.4% 94.5%; /* #EEF1F4 canvas */
+        --foreground: 215 35.3% 13.3%; /* #16202E ink */
+        --card: 0 0% 100%; /* #FFFFFF surface */
+        --card-foreground: 215 35.3% 13.3%;
+        --popover: 0 0% 100%;
+        --popover-foreground: 215 35.3% 13.3%;
+        --primary: 168 74.1% 21.2%; /* #0E5E4E daun-700 */
+        --primary-foreground: 0 0% 100%;
+        --secondary: 0 0% 100%; /* tombol sekunder bergaris */
+        --secondary-foreground: 215 35.3% 13.3%;
+        --muted: 210 21.4% 94.5%; /* #EEF1F4 */
+        --muted-foreground: 214.6 13.3% 38.4%; /* #55606F ink-muted */
+        --accent: 161.5 33.3% 92.4%; /* #E5F2EE daun-50 */
+        --accent-foreground: 167.8 76.2% 16.5%; /* #0A4A3D daun-800 */
+        --destructive: 3 65.3% 47.5%; /* #C8322A */
+        --destructive-foreground: 0 0% 100%;
+        --border: 212.3 17.3% 85.3%; /* #D3D9E0 line */
+        --input: 216 12% 59%; /* #8A94A3 line-strong */
+        --ring: 218 75.6% 46.7%; /* #1D5FD1 focus */
+        /* Warna grafik: jalur marketplace (design.md §3.4) */
+        --chart-1: 259.1 62.2% 57.5%; /* #7A4FD6 Shopee sim. */
+        --chart-2: 187.7 80.6% 30.4%; /* #0F7C8C Tokopedia sim. */
+        --chart-3: 339.1 43.1% 48.2%; /* #B0466B TikTok Shop sim. */
+        --chart-4: 45.1 96% 48.4%; /* #F2B705 sasirangan */
+        --chart-5: 146.5 50.3% 36.3%; /* #2E8B57 */
+        --radius: 0.625rem; /* 10px untuk panel */
+        --sidebar-background: 167.8 76.2% 16.5%; /* #0A4A3D daun-800 */
+        --sidebar-foreground: 0 0% 100%;
+        --sidebar-primary: 0 0% 100%;
+        --sidebar-primary-foreground: 167.8 76.2% 16.5%;
+        --sidebar-accent: 168 74.1% 21.2%; /* #0E5E4E menu aktif */
+        --sidebar-accent-foreground: 0 0% 100%;
+        --sidebar-border: 168 74.1% 21.2%;
+        --sidebar-ring: 218 75.6% 46.7%;
+    }
+}
+
+@layer base {
+    * {
+        @apply border-border;
+    }
+
+    body {
+        @apply bg-background text-foreground;
+    }
+}
