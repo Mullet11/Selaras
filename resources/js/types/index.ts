@@ -126,3 +126,68 @@ export interface TableColumn {
     label: string;
     align?: 'left' | 'right';
 }
+
+/** Paginator Laravel biasa (->paginate()->through()), tanpa API Resource. */
+export interface LaravelPaginator<T> {
+    data: T[];
+    current_page: number;
+    last_page: number;
+    total: number;
+    from: number | null;
+    to: number | null;
+    links: { url: string | null; label: string; active: boolean }[];
+}
+
+export type OrderStatus = 'completed' | 'cancelled' | 'returned';
+
+export interface Option {
+    value: string;
+    label: string;
+}
+
+export interface OrderRow {
+    id: number;
+    code: string;
+    marketplace: MarketplaceOption;
+    created_at: string | null;
+    item_qty: number;
+    total: number;
+    status: OrderStatus;
+    status_label: string;
+}
+
+export interface MovementRow {
+    id: number;
+    created_at: string | null;
+    user: string | null;
+    product: string | null;
+    qty_before: number;
+    qty_after: number;
+    delta: number;
+    source: string;
+    source_label: string;
+    order_id: number | null;
+    order_code: string | null;
+    marketplace_code: string | null;
+    reason: string | null;
+    note: string | null;
+}
+
+export interface ManagedUser {
+    id: number;
+    name: string;
+    email: string;
+    role: Role;
+    role_label: string;
+    is_active: boolean;
+    last_login_at: string | null;
+    is_me: boolean;
+}
+
+export type UserFormData = {
+    name: string;
+    email: string;
+    role: Role | '';
+    password: string;
+    password_confirmation: string;
+};

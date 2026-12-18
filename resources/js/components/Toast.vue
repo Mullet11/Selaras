@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import type { SharedData } from '@/types';
 import { usePage } from '@inertiajs/vue3';
-import { CircleCheck, CircleX, X } from 'lucide-vue-next';
+import { CircleAlert, CircleCheck, X } from 'lucide-vue-next';
 import { ref, watch } from 'vue';
 
 /**
  * Notifikasi singkat dari pesan flash server (`flash.success` / `flash.error`).
+ * Gaya Figma: kanan bawah, latar hijau tua, teks putih 13px semibold. Gagal: latar merah.
  * Sukses: role="status" (dibacakan sopan). Gagal: role="alert" (dibacakan segera).
  * Sukses hilang sendiri setelah 5 detik; gagal tetap tampil sampai ditutup.
  */
@@ -31,7 +32,7 @@ watch(
 </script>
 
 <template>
-    <div class="pointer-events-none fixed inset-x-4 bottom-4 z-[60] flex justify-center sm:inset-x-auto sm:right-6 sm:justify-end">
+    <div class="pointer-events-none fixed inset-x-4 bottom-6 z-[60] flex justify-center sm:inset-x-auto sm:right-6 sm:justify-end">
         <Transition
             enter-active-class="transition duration-200"
             enter-from-class="translate-y-2 opacity-0"
@@ -41,13 +42,13 @@ watch(
             <div
                 v-if="message"
                 :role="message.type === 'error' ? 'alert' : 'status'"
-                class="pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-lg border bg-surface p-4 text-sm text-ink shadow-float"
-                :class="message.type === 'error' ? 'border-status-habis-bar' : 'border-status-aman-bar'"
+                class="pointer-events-auto flex w-full max-w-sm items-start gap-2 rounded-md px-4 py-3 text-[13px] font-semibold leading-[18px] text-white shadow-float sm:w-auto"
+                :class="message.type === 'error' ? 'bg-status-habis-bar' : 'bg-daun-700'"
             >
-                <CircleX v-if="message.type === 'error'" class="mt-0.5 size-5 shrink-0 text-status-habis-fg" aria-hidden="true" />
-                <CircleCheck v-else class="mt-0.5 size-5 shrink-0 text-status-aman-fg" aria-hidden="true" />
+                <CircleAlert v-if="message.type === 'error'" class="size-[18px] shrink-0" aria-hidden="true" />
+                <CircleCheck v-else class="size-[18px] shrink-0" aria-hidden="true" />
                 <p class="flex-1">{{ message.text }}</p>
-                <button type="button" class="rounded p-0.5 text-ink-muted hover:text-ink" @click="message = null">
+                <button type="button" class="-mr-1 rounded p-0.5 text-white/80 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white" @click="message = null">
                     <X class="size-4" aria-hidden="true" />
                     <span class="sr-only">Tutup notifikasi</span>
                 </button>

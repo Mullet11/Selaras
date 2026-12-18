@@ -27,3 +27,16 @@ export function formatRelative(iso: string | null, now: number = Date.now()): st
     if (hours < 24) return `${hours} jam lalu`;
     return formatDateTime(iso);
 }
+
+const dateFormatter = new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short' });
+
+/** Tanggal pendek untuk sumbu grafik: "17 Des". Menerima YYYY-MM-DD. */
+export function formatShortDate(ymd: string): string {
+    const [y, m, d] = ymd.split('-').map(Number);
+    return dateFormatter.format(new Date(y, m - 1, d));
+}
+
+/** Selisih bertanda: "+20", "−2" (tanda minus asli, design.md §8.8). */
+export function formatDelta(delta: number): string {
+    return delta > 0 ? `+${formatNumber(delta)}` : delta < 0 ? `−${formatNumber(Math.abs(delta))}` : '0';
+}

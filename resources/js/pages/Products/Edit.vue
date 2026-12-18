@@ -34,8 +34,8 @@ function submit() {
             { title: 'Ubah produk', href: '#' },
         ]"
     >
-        <h1 class="mb-4 text-xl font-bold text-ink">Ubah produk</h1>
         <ProductForm
+            title="Ubah produk"
             :form="form"
             :categories="categories"
             :marketplaces="marketplaces"

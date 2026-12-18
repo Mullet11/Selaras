@@ -1,25 +1,49 @@
 <script setup lang="ts">
-import EmptyState from '@/components/EmptyState.vue';
+import PageHeader from '@/components/PageHeader.vue';
+import StatusBadge from '@/components/StatusBadge.vue';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { formatDateTime, formatNumber, formatRupiah } from '@/composables/useFormat';
-import { marketplaceStyle } from '@/composables/useMarketplace';
+import { marketplaceStyle, shortMarketplaceName } from '@/composables/useMarketplace';
 import AppLayout from '@/layouts/AppLayout.vue';
-import type { MarketplaceOption } from '@/types';
-import { Head, useForm } from '@inertiajs/vue3';
-import { CircleCheck, CircleX, LoaderCircle, Minus, Plus, Trash2 } from 'lucide-vue-next';
+import type { MarketplaceOption, SharedData } from '@/types';
+import { Head, useForm, usePage } from '@inertiajs/vue3';
+import { CircleCheck, CircleX, LoaderCircle, Minus, Plus, Trash2, TriangleAlert, Zap } from 'lucide-vue-next';
 import { computed, watch } from 'vue';
 
 type SimProduct = { id: number; name: string; sku: string; price: number; quantity: number; listed_marketplace_ids: number[] };
 type SimResult = { ok: boolean; message: string; at: string };
 type Line = { product_id: number | ''; qty: number };
 type OrderForm = { marketplace_id: number | ''; items: Line[]; idempotency_key: string };
+type OversellResult = {
+    n: number;
+    product: { id: number; sku: string; name: string };
+    marketplace: string;
+    accepted: number;
+    rejected: number;
+    errors: number;
+    final_qty: number;
+    restored_to: number | null;
+    passed: boolean;
+    duration_ms: number;
+    lines: string[];
+    at: string;
+};
 
 const props = defineProps<{
     marketplaces: MarketplaceOption[];
     products: SimProduct[];
     results: SimResult[];
+    oversellResult: OversellResult | null;
 }>();
+
+const page = usePage<SharedData>();
+const canOversell = computed(() => !!page.props.auth.can?.oversellTest);
+
+// Uji oversell (Owner): proses paralel sungguhan di server, lihat OversellTestRunner
+const oversellForm = useForm({ n: 5 });
+function runOversell() {
+    oversellForm.post(route('simulation.oversell'), { preserveScroll: true });
+}
 
 const MAX_LINES = 10;
 
@@ -71,6 +95,16 @@ function isShort(line: Line): boolean {
 
 const total = computed(() => form.items.reduce((sum, l) => sum + (productOf(l)?.price ?? 0) * (Number(l.qty) || 0), 0));
 const totalQty = computed(() => form.items.reduce((sum, l) => sum + (l.product_id !== '' ? Number(l.qty) || 0 : 0), 0));
+const productCount = computed(() => requestedByProduct.value.size);
+const selectedStore = computed(() => props.marketplaces.find((m) => m.id === form.marketplace_id) ?? null);
+
+// Pesan peringatan di atas daftar barang bila ada produk yang diminta melebihi stok
+const shortages = computed(() =>
+    [...requestedByProduct.value.entries()]
+        .map(([id, qty]) => ({ product: productById.value.get(id), qty }))
+        .filter((s): s is { product: SimProduct; qty: number } => !!s.product && s.qty > s.product.quantity),
+);
+
 const canSubmit = computed(() => form.marketplace_id !== '' && form.items.length > 0 && form.items.every((l) => l.product_id !== '' && l.qty >= 1));
 
 function addLine() {
@@ -106,102 +140,226 @@ function submit() {
     <Head title="Simulasi Pesanan" />
 
     <AppLayout :breadcrumbs="[{ title: 'Simulasi Pesanan', href: '/simulation' }]">
-        <h1 class="text-xl font-bold text-ink">Simulasi Pesanan</h1>
-        <p class="mb-4 text-sm text-ink-muted">Buat pesanan seolah-olah datang dari toko online. Stok pusat langsung berkurang dan ketiga toko ikut diperbarui.</p>
+        <PageHeader title="Simulasi Pesanan" subtitle="Uji pengurangan stok dan perlindungan oversell sebelum pesanan masuk">
+            <form v-if="canOversell" class="flex items-center gap-2" @submit.prevent="runOversell">
+                <label for="oversell-n" class="sr-only">Jumlah pesanan serentak</label>
+                <select
+                    id="oversell-n"
+                    v-model.number="oversellForm.n"
+                    class="h-10 rounded-md border border-input bg-surface px-2 text-base text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                    <option :value="2">2</option>
+                    <option :value="5">5</option>
+                    <option :value="10">10</option>
+                </select>
+                <Button type="submit" variant="outline" size="header" :disabled="oversellForm.processing">
+                    <LoaderCircle v-if="oversellForm.processing" class="animate-spin" aria-hidden="true" />
+                    <Zap v-else aria-hidden="true" />
+                    {{ oversellForm.processing ? 'Menguji…' : `Uji oversell (${oversellForm.n} pesanan serentak)` }}
+                </Button>
+            </form>
+        </PageHeader>
 
-        <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
-            <form class="grid gap-5 rounded-lg border border-line bg-surface p-4 sm:p-6" novalidate @submit.prevent="submit">
-                <fieldset>
-                    <legend class="mb-2 text-sm font-semibold text-ink">Pesanan dari toko</legend>
-                    <div class="grid grid-cols-1 gap-2 sm:grid-cols-3">
+        <form class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22.5rem]" novalidate @submit.prevent="submit">
+            <div class="grid gap-6">
+                <!-- Langkah 1 -->
+                <fieldset class="rounded-lg border border-line bg-surface p-[25px]">
+                    <legend class="float-left mb-4 w-full text-lg font-bold leading-[26px] text-ink">Langkah 1: Pilih marketplace</legend>
+                    <div class="clear-both grid grid-cols-1 gap-3 sm:grid-cols-3">
                         <label
                             v-for="m in marketplaces"
                             :key="m.id"
-                            class="flex min-h-11 cursor-pointer items-center gap-2 rounded-md border px-3 py-2 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-focus"
-                            :class="form.marketplace_id === m.id ? 'border-daun-700 bg-daun-50' : 'border-line-strong'"
+                            class="flex min-h-[78px] cursor-pointer items-center gap-3 rounded-lg px-4 py-3 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-focus"
+                            :class="form.marketplace_id === m.id ? 'border-2 border-daun-700 bg-daun-50' : 'border border-line hover:border-line-strong'"
                         >
                             <input v-model="form.marketplace_id" type="radio" name="marketplace" :value="m.id" class="sr-only" />
-                            <span class="inline-flex size-6 items-center justify-center rounded text-xs font-semibold text-white" :class="marketplaceStyle(m.code).bg" aria-hidden="true">
+                            <span class="inline-flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-semibold text-white" :class="marketplaceStyle(m.code).bg" aria-hidden="true">
                                 {{ marketplaceStyle(m.code).initial }}
                             </span>
-                            <span class="font-semibold">{{ m.name }}</span>
+                            <span class="min-w-0">
+                                <span class="block truncate text-base font-semibold text-ink">{{ shortMarketplaceName(m.name) }}</span>
+                                <span class="block text-sm" :class="form.marketplace_id === m.id ? 'font-semibold text-daun-700' : 'text-ink-muted'">
+                                    {{ form.marketplace_id === m.id ? 'Dipilih' : 'Simulasi' }}
+                                </span>
+                            </span>
                         </label>
                     </div>
-                    <p v-if="form.errors.marketplace_id" class="mt-1 text-sm text-status-habis-fg">{{ form.errors.marketplace_id }}</p>
+                    <p v-if="form.errors.marketplace_id" class="mt-2 text-sm text-status-habis-fg">{{ form.errors.marketplace_id }}</p>
                 </fieldset>
 
-                <fieldset class="grid gap-3">
-                    <legend class="mb-2 text-sm font-semibold text-ink">Barang</legend>
-
-                    <div v-for="(line, i) in form.items" :key="i" class="grid gap-2 rounded-md border border-line p-3 sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:items-start">
-                        <div>
-                            <label :for="`item-${i}`" class="sr-only">Produk baris {{ i + 1 }}</label>
-                            <select
-                                :id="`item-${i}`"
-                                v-model="line.product_id"
-                                class="h-11 w-full rounded-md border border-input bg-surface px-3 text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                                :aria-invalid="!!itemError(i, 'product_id')"
-                            >
-                                <option value="" disabled>Pilih produk…</option>
-                                <option v-for="p in available" :key="p.id" :value="p.id" :disabled="p.quantity === 0">
-                                    {{ p.name }} ({{ p.sku }}){{ p.quantity === 0 ? ' — habis' : '' }}
-                                </option>
-                            </select>
-                            <p v-if="productOf(line)" class="mt-1 text-sm" :class="isShort(line) ? 'font-semibold text-status-habis-fg' : 'text-ink-muted'">
-                                Stok tersedia {{ formatNumber(productOf(line)!.quantity) }} · {{ formatRupiah(productOf(line)!.price) }}
-                                <template v-if="isShort(line)"> — melebihi stok, pesanan akan ditolak</template>
-                            </p>
-                            <p v-if="itemError(i, 'product_id')" class="mt-1 text-sm text-status-habis-fg">{{ itemError(i, 'product_id') }}</p>
-                        </div>
-
-                        <div class="flex items-center gap-1">
-                            <Button type="button" variant="outline" size="icon" class="size-11" :aria-label="`Kurangi jumlah baris ${i + 1}`" @click="step(line, -1)">
-                                <Minus aria-hidden="true" />
-                            </Button>
-                            <label :for="`qty-${i}`" class="sr-only">Jumlah baris {{ i + 1 }}</label>
-                            <Input :id="`qty-${i}`" v-model.number="line.qty" type="number" min="1" max="1000" inputmode="numeric" class="h-11 w-20 text-center tabular-nums" />
-                            <Button type="button" variant="outline" size="icon" class="size-11" :aria-label="`Tambah jumlah baris ${i + 1}`" @click="step(line, 1)">
-                                <Plus aria-hidden="true" />
-                            </Button>
-                        </div>
-
-                        <Button type="button" variant="ghost" size="icon" class="size-11 justify-self-end" :aria-label="`Hapus baris ${i + 1}`" @click="removeLine(i)">
-                            <Trash2 aria-hidden="true" />
+                <!-- Langkah 2 -->
+                <fieldset class="rounded-lg border border-line bg-surface p-[25px]">
+                    <legend class="sr-only">Langkah 2: Tambah produk</legend>
+                    <div class="mb-4 flex items-center justify-between gap-3">
+                        <h2 class="text-lg font-bold leading-[26px] text-ink" aria-hidden="true">Langkah 2: Tambah produk</h2>
+                        <Button type="button" variant="text" size="inline" :disabled="form.items.length >= MAX_LINES" @click="addLine">
+                            <Plus aria-hidden="true" /> Tambah baris
                         </Button>
-                        <p v-if="itemError(i, 'qty')" class="text-sm text-status-habis-fg sm:col-span-3">{{ itemError(i, 'qty') }}</p>
                     </div>
 
-                    <Button type="button" variant="outline" class="justify-self-start" :disabled="form.items.length >= MAX_LINES" @click="addLine">
-                        <Plus aria-hidden="true" /> Tambah barang
-                    </Button>
-                    <p v-if="form.errors.items" class="text-sm text-status-habis-fg">{{ form.errors.items }}</p>
+                    <div
+                        v-if="shortages.length"
+                        class="mb-4 flex items-start gap-2 rounded-md border border-[#F3B7B2] bg-status-habis-bg px-3 py-2.5 text-sm text-status-habis-fg"
+                        role="alert"
+                    >
+                        <TriangleAlert class="mt-0.5 size-[18px] shrink-0" aria-hidden="true" />
+                        <p>
+                            <template v-for="(sh, i) in shortages" :key="sh.product.id">
+                                <template v-if="i > 0"> </template>Stok {{ sh.product.name }} tinggal {{ formatNumber(sh.product.quantity) }}, diminta {{ formatNumber(sh.qty) }}.
+                            </template>
+                            Pesanan akan ditolak.
+                        </p>
+                    </div>
+
+                    <ul class="overflow-hidden rounded-lg border border-line">
+                        <li
+                            v-for="(line, i) in form.items"
+                            :key="i"
+                            class="grid gap-3 border-t border-line px-3 py-3 first:border-t-0 sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:items-center"
+                        >
+                            <div class="min-w-0">
+                                <label :for="`item-${i}`" class="sr-only">Produk baris {{ i + 1 }}</label>
+                                <select
+                                    :id="`item-${i}`"
+                                    v-model="line.product_id"
+                                    class="h-10 w-full rounded-md border border-input bg-surface px-3 text-base font-semibold text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                    :aria-invalid="!!itemError(i, 'product_id')"
+                                >
+                                    <option value="" disabled>Pilih produk…</option>
+                                    <option v-for="p in available" :key="p.id" :value="p.id" :disabled="p.quantity === 0">
+                                        {{ p.name }} ({{ p.sku }}){{ p.quantity === 0 ? ' — habis' : '' }}
+                                    </option>
+                                </select>
+                                <p v-if="productOf(line)" class="mt-1 text-sm" :class="isShort(line) ? 'font-semibold text-status-habis-fg' : 'text-ink-muted'">
+                                    {{ formatRupiah(productOf(line)!.price) }} · Stok live: {{ formatNumber(productOf(line)!.quantity) }}
+                                </p>
+                                <p v-if="itemError(i, 'product_id')" class="mt-1 text-sm text-status-habis-fg">{{ itemError(i, 'product_id') }}</p>
+                            </div>
+
+                            <div class="flex items-center gap-2">
+                                <button
+                                    type="button"
+                                    class="inline-flex size-9 items-center justify-center rounded-md border border-line-strong bg-surface text-ink hover:bg-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                                    :aria-label="`Kurangi jumlah baris ${i + 1}`"
+                                    @click="step(line, -1)"
+                                >
+                                    <Minus class="size-4" aria-hidden="true" />
+                                </button>
+                                <label :for="`qty-${i}`" class="sr-only">Jumlah baris {{ i + 1 }}</label>
+                                <input
+                                    :id="`qty-${i}`"
+                                    v-model.number="line.qty"
+                                    type="number"
+                                    min="1"
+                                    max="1000"
+                                    inputmode="numeric"
+                                    class="h-9 w-14 rounded-md border border-transparent bg-transparent text-center text-base font-semibold tabular-nums text-ink [appearance:textfield] hover:border-line focus-visible:border-input focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                                />
+                                <button
+                                    type="button"
+                                    class="inline-flex size-9 items-center justify-center rounded-md border border-line-strong bg-surface text-ink hover:bg-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                                    :aria-label="`Tambah jumlah baris ${i + 1}`"
+                                    @click="step(line, 1)"
+                                >
+                                    <Plus class="size-4" aria-hidden="true" />
+                                </button>
+                            </div>
+
+                            <button
+                                type="button"
+                                class="inline-flex size-9 items-center justify-center justify-self-end rounded-md text-ink-muted hover:bg-canvas hover:text-status-habis-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                                :aria-label="`Hapus baris ${i + 1}`"
+                                @click="removeLine(i)"
+                            >
+                                <Trash2 class="size-4" aria-hidden="true" />
+                            </button>
+                            <p v-if="itemError(i, 'qty')" class="text-sm text-status-habis-fg sm:col-span-3">{{ itemError(i, 'qty') }}</p>
+                        </li>
+                    </ul>
+                    <p v-if="form.errors.items" class="mt-2 text-sm text-status-habis-fg">{{ form.errors.items }}</p>
                 </fieldset>
 
-                <div class="flex flex-col gap-3 border-t border-line pt-4 sm:flex-row sm:items-center sm:justify-between">
-                    <p class="text-sm text-ink-muted">
-                        {{ formatNumber(totalQty) }} barang · Total <strong class="text-base text-ink">{{ formatRupiah(total) }}</strong>
-                    </p>
-                    <Button type="submit" class="h-11" :disabled="form.processing || !canSubmit">
-                        <LoaderCircle v-if="form.processing" class="animate-spin" aria-hidden="true" />
-                        {{ form.processing ? 'Memproses…' : 'Buat pesanan' }}
-                    </Button>
-                </div>
-            </form>
+                <!-- Hasil terakhir -->
+                <section aria-labelledby="hasil-terakhir" class="rounded-lg border border-line bg-surface p-[25px]">
+                    <h2 id="hasil-terakhir" class="mb-4 text-lg font-bold leading-[26px] text-ink">Hasil terakhir</h2>
+                    <p v-if="results.length === 0" class="text-sm text-ink-muted">Belum ada pesanan. Hasil simulasi akan muncul di sini.</p>
+                    <ol v-else class="overflow-hidden rounded-lg border border-line" aria-live="polite">
+                        <li v-for="(r, i) in results" :key="i" class="flex items-center gap-3 border-t border-line px-3 py-3 first:border-t-0">
+                            <CircleCheck v-if="r.ok" class="size-5 shrink-0 text-status-aman-fg" aria-hidden="true" />
+                            <CircleX v-else class="size-5 shrink-0 text-status-habis-fg" aria-hidden="true" />
+                            <div class="min-w-0 flex-1">
+                                <p class="text-base font-semibold text-ink">{{ r.message }}</p>
+                                <p class="text-sm text-ink-muted">{{ formatDateTime(r.at) }}</p>
+                            </div>
+                            <StatusBadge :tone="r.ok ? 'green' : 'red'">{{ r.ok ? 'Berhasil' : 'Ditolak' }}</StatusBadge>
+                        </li>
+                    </ol>
+                </section>
+            </div>
 
-            <section aria-labelledby="hasil-terakhir" class="rounded-lg border border-line bg-surface p-4">
-                <h2 id="hasil-terakhir" class="mb-3 font-semibold text-ink">Hasil terakhir</h2>
-                <EmptyState v-if="results.length === 0" title="Belum ada pesanan" description="Hasil simulasi akan muncul di sini." />
-                <ol v-else class="grid gap-3" aria-live="polite">
-                    <li v-for="(r, i) in results" :key="i" class="flex gap-2 text-sm">
-                        <CircleCheck v-if="r.ok" class="mt-0.5 size-4 shrink-0 text-status-aman-fg" aria-label="Berhasil" />
-                        <CircleX v-else class="mt-0.5 size-4 shrink-0 text-status-habis-fg" aria-label="Ditolak" />
-                        <div>
-                            <p class="text-ink">{{ r.message }}</p>
-                            <p class="text-xs text-ink-muted">{{ formatDateTime(r.at) }}</p>
+            <!-- Kolom kanan: ringkasan -->
+            <div class="grid gap-6 lg:sticky lg:top-6">
+                <section aria-labelledby="ringkasan" class="rounded-lg border border-line bg-surface p-[25px]">
+                    <h2 id="ringkasan" class="mb-4 text-lg font-bold leading-[26px] text-ink">Ringkasan pesanan</h2>
+                    <dl class="text-base">
+                        <div class="flex justify-between gap-3 border-b border-line py-2.5">
+                            <dt class="text-ink-muted">Marketplace</dt>
+                            <dd class="text-right text-ink">{{ selectedStore ? shortMarketplaceName(selectedStore.name) : '—' }}</dd>
                         </div>
-                    </li>
-                </ol>
-            </section>
-        </div>
+                        <div class="flex justify-between gap-3 border-b border-line py-2.5">
+                            <dt class="text-ink-muted">Jumlah item</dt>
+                            <dd class="text-right tabular-nums text-ink">{{ formatNumber(totalQty) }} pcs ({{ productCount }} produk)</dd>
+                        </div>
+                        <div class="flex items-baseline justify-between gap-3 pt-3">
+                            <dt class="font-semibold text-ink">Total</dt>
+                            <dd class="text-lg font-bold tabular-nums text-ink">{{ formatRupiah(total) }}</dd>
+                        </div>
+                    </dl>
+                    <button
+                        type="submit"
+                        class="mt-5 inline-flex h-10 w-full items-center justify-center gap-2 rounded-md text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
+                        :class="form.processing ? 'cursor-wait bg-line text-ink-muted' : canSubmit ? 'bg-daun-700 text-white hover:bg-daun-800' : 'cursor-not-allowed bg-line text-ink-muted'"
+                        :disabled="form.processing || !canSubmit"
+                    >
+                        <LoaderCircle v-if="form.processing" class="size-4 animate-spin" aria-hidden="true" />
+                        {{ form.processing ? 'Memproses…' : 'Proses pesanan' }}
+                    </button>
+                </section>
+
+                <section v-if="canOversell && oversellResult" aria-labelledby="uji-oversell" class="rounded-lg border border-line bg-surface p-[25px]" aria-live="polite">
+                    <div class="mb-3 flex items-center justify-between gap-2">
+                        <h2 id="uji-oversell" class="text-lg font-bold leading-[26px] text-ink">Hasil uji oversell</h2>
+                        <StatusBadge :tone="oversellResult.passed ? 'green' : 'red'">{{ oversellResult.passed ? 'Lulus' : 'Gagal' }}</StatusBadge>
+                    </div>
+                    <p class="text-sm text-ink">
+                        {{ oversellResult.accepted }} diterima, {{ oversellResult.rejected }} ditolak<template v-if="oversellResult.errors">, {{ oversellResult.errors }} error</template>
+                        dari {{ oversellResult.n }} pesanan serentak.
+                    </p>
+                    <dl class="mt-3 grid grid-cols-[auto,1fr] gap-x-3 gap-y-1 text-sm text-ink-muted">
+                        <dt>Produk</dt>
+                        <dd class="text-right text-ink">{{ oversellResult.product.name }}</dd>
+                        <dt>Toko</dt>
+                        <dd class="text-right text-ink">{{ oversellResult.marketplace }}</dd>
+                        <dt>Stok akhir</dt>
+                        <dd class="text-right font-semibold text-ink">{{ oversellResult.final_qty }}</dd>
+                        <dt>Durasi</dt>
+                        <dd class="text-right">{{ formatNumber(oversellResult.duration_ms) }} ms</dd>
+                        <dt>Waktu</dt>
+                        <dd class="text-right">{{ formatDateTime(oversellResult.at) }}</dd>
+                    </dl>
+                    <details class="mt-3">
+                        <summary class="cursor-pointer text-[13px] font-semibold text-daun-700">Rincian per proses</summary>
+                        <pre class="mt-1 overflow-x-auto whitespace-pre-wrap text-xs">{{ oversellResult.lines.join('\n') }}</pre>
+                    </details>
+                    <p v-if="oversellResult.restored_to !== null" class="mt-2 text-xs text-ink-muted">
+                        Stok demo sudah dikembalikan ke {{ oversellResult.restored_to }} (tercatat di audit log).
+                    </p>
+                </section>
+                <p v-else-if="canOversell" class="text-sm text-ink-muted">
+                    Uji oversell (khusus Owner): server menjalankan beberapa pesanan bersamaan untuk produk demo berstok 1. Seharusnya hanya 1 yang diterima; stok
+                    demo dikembalikan setelahnya.
+                </p>
+            </div>
+        </form>
     </AppLayout>
 </template>

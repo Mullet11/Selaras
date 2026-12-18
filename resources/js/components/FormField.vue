@@ -24,7 +24,7 @@ const errorId = `${props.id}-error`;
 
 <template>
     <div class="grid gap-1.5">
-        <Label :for="id" class="text-sm font-semibold text-ink">
+        <Label :for="id" class="text-[13px] font-semibold leading-[18px] text-ink">
             {{ label }}
             <span v-if="required" class="text-status-habis-fg" aria-hidden="true">*</span>
         </Label>

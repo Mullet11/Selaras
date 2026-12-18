@@ -1,15 +1,17 @@
 <script setup lang="ts">
 import AdjustStockModal from '@/components/AdjustStockModal.vue';
 import EmptyState from '@/components/EmptyState.vue';
+import PageHeader from '@/components/PageHeader.vue';
 import Pagination from '@/components/Pagination.vue';
 import RestockModal from '@/components/RestockModal.vue';
+import SearchInput from '@/components/SearchInput.vue';
 import SyncLane from '@/components/SyncLane.vue';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/AppLayout.vue';
 import type { MarketplaceOption, Paginated, SharedData, StockRow } from '@/types';
 import { Head, router, usePage } from '@inertiajs/vue3';
 import { useDebounceFn } from '@vueuse/core';
+import { Plus } from 'lucide-vue-next';
 import { computed, ref } from 'vue';
 
 const props = defineProps<{
@@ -40,18 +42,15 @@ function applyFilters(status = props.filters.status) {
 }
 const debouncedSearch = useDebounceFn(() => applyFilters(), 350);
 
-// Modal yang sedang dibuka dan baris yang dipilih
-const selected = ref<StockRow | null>(null);
+// Baris terpilih (klik baris) dipakai tombol Penyesuaian / Restok di header.
+// Ambil data terbaru dari props agar angka di modal tidak basi setelah halaman dimuat ulang.
+const selectedId = ref<number | null>(null);
+const selected = computed<StockRow | null>(() => props.rows.data.find((r) => r.id === selectedId.value) ?? null);
 const restockOpen = ref(false);
 const adjustOpen = ref(false);
 
-function openRestock(row: StockRow) {
-    selected.value = row;
-    restockOpen.value = true;
-}
-function openAdjust(row: StockRow) {
-    selected.value = row;
-    adjustOpen.value = true;
+function select(row: StockRow) {
+    selectedId.value = selectedId.value === row.id ? null : row.id;
 }
 </script>
 
@@ -59,51 +58,50 @@ function openAdjust(row: StockRow) {
     <Head title="Stok Pusat" />
 
     <AppLayout :breadcrumbs="[{ title: 'Stok Pusat', href: '/stock' }]">
-        <h1 class="text-xl font-bold text-ink">Stok Pusat</h1>
-        <p class="mb-4 text-sm text-ink-muted">Satu angka stok untuk semua toko. Setiap perubahan langsung disalin ke ketiga toko simulasi.</p>
+        <PageHeader title="Stok Pusat" subtitle="Jalur sinkronisasi stok gudang ke Shopee, Tokopedia, dan TikTok Shop">
+            <template v-if="canManage">
+                <span v-if="!selected" class="text-sm text-ink-muted">Pilih produk di tabel</span>
+                <span v-else class="max-w-[16rem] truncate text-sm font-semibold text-ink" aria-live="polite">{{ selected.name }}</span>
+                <Button variant="outline" size="header" :disabled="!selected" @click="adjustOpen = true">Penyesuaian</Button>
+                <Button size="header" :disabled="!selected" @click="restockOpen = true"><Plus aria-hidden="true" /> Restok</Button>
+            </template>
+        </PageHeader>
 
-        <div class="mb-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-            <div class="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 lg:mx-0 lg:px-0" role="group" aria-label="Filter status stok">
+        <div class="flex flex-col gap-4 rounded-lg border border-line bg-surface p-4 lg:flex-row lg:items-center lg:justify-between">
+            <SearchInput id="stock-q" v-model="q" label="Cari produk" placeholder="Cari produk atau SKU…" class="lg:w-[344px]" @input="debouncedSearch" />
+            <div class="-mx-4 flex gap-2 overflow-x-auto px-4 lg:mx-0 lg:px-0" role="group" aria-label="Filter status stok">
                 <button
                     v-for="chip in chips"
                     :key="chip.value"
                     type="button"
-                    class="min-h-10 shrink-0 rounded-full border px-4 text-sm font-semibold transition-colors"
-                    :class="filters.status === chip.value ? 'border-daun-700 bg-daun-700 text-white' : 'border-line-strong bg-surface text-ink hover:bg-daun-50'"
+                    class="min-h-9 shrink-0 rounded-full px-3 text-[13px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                    :class="filters.status === chip.value ? 'bg-daun-700 text-white' : 'bg-canvas text-ink hover:bg-daun-50'"
                     :aria-pressed="filters.status === chip.value"
                     @click="applyFilters(chip.value)"
                 >
                     {{ chip.label }}
                 </button>
             </div>
-            <div class="lg:w-72">
-                <label for="stock-q" class="sr-only">Cari produk</label>
-                <Input id="stock-q" v-model="q" type="search" placeholder="Cari nama atau SKU…" class="h-10 bg-surface" @input="debouncedSearch" />
-            </div>
         </div>
 
-        <EmptyState
-            v-if="rows.data.length === 0"
-            title="Tidak ada produk yang cocok"
-            description="Coba hapus pencarian atau pilih filter Semua."
-        >
+        <EmptyState v-if="rows.data.length === 0" title="Tidak ada produk yang cocok" description="Coba hapus pencarian atau pilih filter Semua.">
             <Button variant="outline" @click="(q = ''), applyFilters('')">Hapus filter</Button>
         </EmptyState>
 
-        <template v-else>
-            <ul class="overflow-hidden rounded-lg border border-line" aria-label="Jalur sinkron stok per produk">
+        <div v-else>
+            <ul class="overflow-hidden rounded-lg border border-line bg-surface" aria-label="Jalur sinkron stok per produk">
                 <SyncLane
                     v-for="row in rows.data"
                     :key="row.id"
                     :row="row"
                     :marketplaces="marketplaces"
                     :can-manage="canManage"
-                    @restock="openRestock"
-                    @adjust="openAdjust"
+                    :selected="row.id === selectedId"
+                    @select="select"
                 />
             </ul>
             <Pagination :links="rows.meta.links" />
-        </template>
+        </div>
 
         <RestockModal v-model:open="restockOpen" :row="selected" />
         <AdjustStockModal v-model:open="adjustOpen" :row="selected" :reasons="adjustReasons" />

@@ -115,4 +115,59 @@ class OrderService
 
         return $order->load('items.product');
     }
+
+    /** Batalkan pesanan: stok kembali ke semua toko (tech.md §6.4). */
+    public function cancel(Order $order, User $user): Order
+    {
+        return $this->reverse($order, $user, OrderStatus::Cancelled, MovementSource::Cancel);
+    }
+
+    /** Retur pesanan: barang kembali ke gudang, stok bertambah lagi. */
+    public function return(Order $order, User $user): Order
+    {
+        return $this->reverse($order, $user, OrderStatus::Returned, MovementSource::Return);
+    }
+
+    /**
+     * Pola yang sama untuk batal dan retur: kunci baris pesanan agar tidak bisa diproses dua kali,
+     * pastikan statusnya masih "Selesai", lalu kembalikan stok lewat StockService.
+     *
+     * @throws OrderRejectedException bila pesanan sudah dibatalkan atau diretur
+     */
+    private function reverse(Order $order, User $user, OrderStatus $to, MovementSource $source): Order
+    {
+        return DB::transaction(function () use ($order, $user, $to, $source) {
+            $locked = Order::whereKey($order->getKey())->lockForUpdate()->firstOrFail();
+
+            if ($locked->status !== OrderStatus::Completed) {
+                throw new OrderRejectedException(
+                    "Pesanan {$locked->code} sudah {$locked->status->label()}. Tidak bisa diproses lagi."
+                );
+            }
+
+            $quantities = $locked->items()->get()
+                ->groupBy('product_id')
+                ->map(fn ($rows) => (int) $rows->sum('qty'))
+                ->sortKeys();
+
+            // Urutan kunci sama dengan place() (berdasarkan product_id) agar tidak deadlock
+            $stocks = Stock::whereIn('product_id', $quantities->keys()->all())
+                ->orderBy('product_id')
+                ->lockForUpdate()
+                ->get()
+                ->keyBy('product_id');
+
+            $note = ($to === OrderStatus::Cancelled ? 'Batal pesanan ' : 'Retur pesanan ').$locked->code;
+
+            foreach ($quantities as $productId => $qty) {
+                $this->stock->apply($stocks[$productId], $qty, $source, $user, order: $locked, note: $note);
+            }
+
+            $locked->status = $to;
+            $locked->cancelled_at = now();
+            $locked->save();
+
+            return $locked->load('items.product');
+        });
+    }
 }

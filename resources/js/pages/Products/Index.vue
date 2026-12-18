@@ -2,10 +2,11 @@
 import ConfirmButton from '@/components/ConfirmButton.vue';
 import DataTable from '@/components/DataTable.vue';
 import EmptyState from '@/components/EmptyState.vue';
+import PageHeader from '@/components/PageHeader.vue';
 import Pagination from '@/components/Pagination.vue';
+import SearchInput from '@/components/SearchInput.vue';
 import StockBadge from '@/components/StockBadge.vue';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { formatNumber, formatRupiah } from '@/composables/useFormat';
 import AppLayout from '@/layouts/AppLayout.vue';
 import type { Paginated, Product, SharedData, TableColumn } from '@/types';
@@ -51,6 +52,7 @@ const columns = computed<TableColumn[]>(() => [
     { key: 'category', label: 'Kategori' },
     { key: 'price', label: 'Harga', align: 'right' },
     { key: 'quantity', label: 'Stok', align: 'right' },
+    { key: 'min_stock', label: 'Batas min.', align: 'right' },
     ...(canManage.value ? [{ key: 'actions', label: 'Aksi', align: 'right' as const }] : []),
 ]);
 
@@ -64,30 +66,29 @@ function archive(product: Product, done: () => void) {
     <Head title="Produk" />
 
     <AppLayout :breadcrumbs="[{ title: 'Produk', href: '/products' }]">
-        <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-            <h1 class="text-xl font-bold text-ink">Produk</h1>
-            <Button v-if="canManage" as-child>
+        <PageHeader title="Produk">
+            <Button v-if="canManage" size="header" as-child>
                 <Link :href="route('products.create')"><Plus aria-hidden="true" /> Tambah produk</Link>
             </Button>
-        </div>
+        </PageHeader>
 
-        <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-end">
-            <div class="flex-1">
-                <label for="q" class="mb-1 block text-sm font-semibold text-ink">Cari</label>
-                <Input id="q" v-model="q" type="search" placeholder="Cari nama atau SKU…" class="h-10 bg-surface" @input="debouncedSearch" />
-            </div>
-            <div class="sm:w-56">
-                <label for="category" class="mb-1 block text-sm font-semibold text-ink">Kategori</label>
+        <div class="flex flex-col gap-3 rounded-lg border border-line bg-surface p-4 sm:flex-row sm:items-center">
+            <SearchInput id="q" v-model="q" label="Cari produk" placeholder="Cari SKU atau nama produk…" class="sm:w-80" @input="debouncedSearch" />
+            <div class="sm:w-48">
+                <label for="category" class="sr-only">Kategori</label>
                 <select
                     id="category"
                     v-model="category"
-                    class="h-10 w-full rounded-md border border-input bg-surface px-3 text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:text-sm"
+                    class="h-[42px] w-full rounded-md border border-input bg-surface px-3 text-base text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     @change="applyFilters"
                 >
                     <option value="">Semua kategori</option>
                     <option v-for="c in categories" :key="c" :value="c">{{ c }}</option>
                 </select>
             </div>
+            <p v-if="products.data.length > 0" class="text-sm text-ink-muted sm:ml-auto">
+                Menampilkan {{ products.meta.from }}–{{ products.meta.to }} dari {{ products.meta.total }} produk
+            </p>
         </div>
 
         <EmptyState
@@ -107,23 +108,29 @@ function archive(product: Product, done: () => void) {
             <Button v-if="canManage" as-child><Link :href="route('products.create')">Tambah produk</Link></Button>
         </EmptyState>
 
-        <template v-else>
-            <DataTable :columns="columns" :rows="products.data as unknown as Record<string, unknown>[]" row-key="id" caption="Daftar produk">
+        <div v-else>
+            <DataTable
+                :columns="columns"
+                :rows="products.data as unknown as Record<string, unknown>[]"
+                row-key="id"
+                caption="Daftar produk"
+                :col-class="{ sku: 'whitespace-nowrap text-ink-muted', name: 'font-semibold', category: 'text-ink-muted', price: 'whitespace-nowrap' }"
+            >
                 <template #cell-price="{ row }">{{ formatRupiah(row.price as number) }}</template>
                 <template #cell-quantity="{ row }">
-                    <span class="inline-flex items-center gap-2">
-                        <span class="font-semibold tabular-nums">{{ formatNumber((row.quantity as number) ?? 0) }}</span>
-                        <StockBadge :quantity="(row.quantity as number) ?? 0" :min-stock="row.min_stock as number" />
-                    </span>
+                    <StockBadge :quantity="(row.quantity as number) ?? 0" :min-stock="row.min_stock as number" show-qty />
                 </template>
+                <template #cell-min_stock="{ row }">{{ formatNumber(row.min_stock as number) }}</template>
                 <template #cell-actions="{ row }">
-                    <span class="inline-flex flex-wrap justify-end gap-2">
-                        <Button variant="outline" size="sm" as-child>
+                    <span class="inline-flex flex-col items-end gap-1">
+                        <Button variant="text" size="inline" as-child>
                             <Link :href="route('products.edit', { product: row.id as number })">Ubah</Link>
                         </Button>
                         <ConfirmButton
                             v-if="canArchive"
                             label="Arsipkan"
+                            variant="text-muted"
+                            size="inline"
                             :title="`Arsipkan ${row.name}?`"
                             description="Produk tidak tampil lagi di daftar dan tidak bisa dipesan. Riwayat stok dan pesanannya tetap tersimpan."
                             confirm-label="Arsipkan produk"
@@ -133,11 +140,7 @@ function archive(product: Product, done: () => void) {
                     </span>
                 </template>
             </DataTable>
-
-            <p class="mt-3 text-sm text-ink-muted">
-                Menampilkan {{ products.meta.from }}–{{ products.meta.to }} dari {{ products.meta.total }} produk
-            </p>
             <Pagination :links="products.meta.links" />
-        </template>
+        </div>
     </AppLayout>
 </template>

@@ -1,12 +1,14 @@
 <?php
 
+use App\Http\Controllers\AuditLogController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\MarketplaceController;
+use App\Http\Controllers\OrderController;
 use App\Http\Controllers\OrderSimulationController;
 use App\Http\Controllers\ProductController;
-use App\Models\Order;
-use App\Models\StockMovement;
-use App\Models\User;
+use App\Http\Controllers\ReportController;
 use App\Http\Controllers\StockController;
+use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -14,7 +16,7 @@ use Illuminate\Support\Facades\Route;
 | Izin dicek di server: middleware `can:` atau $this->authorize() / Form Request di controller.
 */
 Route::middleware(['auth', 'active'])->group(function () {
-    Route::inertia('/', 'Dashboard')->name('dashboard');
+    Route::get('/', DashboardController::class)->name('dashboard');
 
     // Produk
     Route::resource('products', ProductController::class)->except(['show']);
@@ -32,20 +34,31 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::get('/simulation', [OrderSimulationController::class, 'index'])->name('simulation.index');
     Route::post('/simulation/orders', [OrderSimulationController::class, 'store'])->name('simulation.store');
 
-    // Modul berikut dibangun di Fase 5 tahap berikutnya
-    Route::inertia('/orders', 'ComingSoon', ['title' => 'Pesanan'])
-        ->middleware('can:viewAny,'.Order::class)->name('orders.index');
+    Route::post('/simulation/oversell-test', [OrderSimulationController::class, 'oversellTest'])
+        ->middleware('throttle:5,1')->name('simulation.oversell');
 
-    Route::inertia('/audit-log', 'ComingSoon', ['title' => 'Audit Log'])
-        ->middleware('can:viewAny,'.StockMovement::class)->name('audit.index');
+    // Pesanan
+    Route::get('/orders', [OrderController::class, 'index'])->name('orders.index');
+    Route::get('/orders/{order}', [OrderController::class, 'show'])->name('orders.show');
+    Route::post('/orders/{order}/cancel', [OrderController::class, 'cancel'])->name('orders.cancel');
+    Route::post('/orders/{order}/return', [OrderController::class, 'return'])->name('orders.return');
 
-    Route::inertia('/users', 'ComingSoon', ['title' => 'Pengguna'])
-        ->middleware('can:viewAny,'.User::class)->name('users.index');
-    Route::inertia('/users/create', 'ComingSoon', ['title' => 'Tambah pengguna'])
-        ->middleware('can:create,'.User::class)->name('users.create');
+    // Audit log: hanya baca, tidak ada route ubah/hapus
+    Route::get('/audit-log', [AuditLogController::class, 'index'])->name('audit.index');
 
-    Route::inertia('/reports', 'ComingSoon', ['title' => 'Laporan'])
-        ->middleware('can:view-reports')->name('reports.index');
+    // Pengguna (Owner)
+    Route::get('/users', [UserController::class, 'index'])->name('users.index');
+    Route::get('/users/create', [UserController::class, 'create'])->name('users.create');
+    Route::post('/users', [UserController::class, 'store'])->name('users.store');
+    Route::get('/users/{user}/edit', [UserController::class, 'edit'])->name('users.edit');
+    Route::put('/users/{user}', [UserController::class, 'update'])->name('users.update');
+    Route::patch('/users/{user}/deactivate', [UserController::class, 'deactivate'])->name('users.deactivate');
+    Route::patch('/users/{user}/activate', [UserController::class, 'activate'])->name('users.activate');
+
+    // Laporan + ekspor CSV
+    Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
+    Route::get('/reports/export', [ReportController::class, 'export'])
+        ->middleware('throttle:10,1')->name('reports.export');
 });
 
 require __DIR__.'/settings.php';

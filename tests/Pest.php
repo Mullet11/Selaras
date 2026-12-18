@@ -18,6 +18,11 @@ pest()->extend(TestCase::class)
     ->use(RefreshDatabase::class)
     ->in('Feature');
 
+// Uji konkurensi: proses anak butuh data yang sudah di-commit, jadi tabel dikosongkan, bukan di-rollback
+pest()->extend(TestCase::class)
+    ->use(\Illuminate\Foundation\Testing\DatabaseTruncation::class)
+    ->in('Concurrency');
+
 /*
 |--------------------------------------------------------------------------
 | Expectations

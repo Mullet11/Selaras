@@ -1,25 +1,27 @@
 <script setup lang="ts">
-import StockBadge from '@/components/StockBadge.vue';
-import { Button } from '@/components/ui/button';
+import StatusBadge from '@/components/StatusBadge.vue';
 import { formatNumber, formatRelative } from '@/composables/useFormat';
 import { marketplaceStyle, shortMarketplaceName } from '@/composables/useMarketplace';
 import { stockStatus } from '@/composables/useStockStatus';
 import type { MarketplaceOption, StockRow } from '@/types';
 import { useNow } from '@vueuse/core';
-import { CircleCheck, RefreshCw } from 'lucide-vue-next';
+import { Check, RefreshCw } from 'lucide-vue-next';
 import { computed, ref, watch } from 'vue';
 
 /**
- * Jalur Sinkron (design.md §6.1): stok pusat di tengah, tiga jalur toko di kanan.
- * Jalur yang angkanya beda dari pusat diberi latar kuning lembut, garis bawah, dan ikon ↻.
+ * Jalur Sinkron (Figma Stok Pusat): satu baris tabel per produk.
+ * Strip status 8px | nama + SKU | Pusat | tiga jalur toko | status sinkron.
+ * Jalur yang angkanya beda dari pusat diberi latar kuning lembut, garis bawah 3px, dan ikon ↻.
+ * Baris bisa dipilih (untuk tombol Penyesuaian/Restok di header halaman).
  */
 const props = defineProps<{
     row: StockRow;
     marketplaces: MarketplaceOption[];
     canManage: boolean;
+    selected?: boolean;
 }>();
 
-defineEmits<{ restock: [row: StockRow]; adjust: [row: StockRow] }>();
+defineEmits<{ select: [row: StockRow] }>();
 
 const now = useNow({ interval: 1000 });
 
@@ -27,6 +29,11 @@ const barClass = {
     aman: 'bg-status-aman-bar',
     menipis: 'bg-status-menipis-bar',
     habis: 'bg-status-habis-bar',
+};
+const qtyClass = {
+    aman: 'text-ink',
+    menipis: 'text-status-menipis-fg',
+    habis: 'text-status-habis-fg',
 };
 const status = computed(() => stockStatus(props.row.quantity, props.row.min_stock));
 
@@ -62,45 +69,59 @@ watch(
 </script>
 
 <template>
-    <li class="relative flex flex-col gap-3 overflow-hidden border-b border-line bg-surface py-3 pl-5 pr-3 last:border-0 lg:flex-row lg:items-center lg:gap-4">
-        <!-- Blok label rak: warna status stok -->
-        <span class="absolute inset-y-0 left-0 w-1.5" :class="barClass[status]" aria-hidden="true" />
+    <li
+        class="relative flex flex-col gap-3 border-b border-line py-3 pl-6 pr-4 last:border-0 lg:min-h-[73px] lg:flex-row lg:items-stretch lg:gap-0 lg:py-0 lg:pr-0"
+        :class="[selected ? 'bg-[#F3F8F6]' : 'bg-surface', canManage ? 'cursor-pointer hover:bg-[#F3F8F6]' : '']"
+        @click="canManage && $emit('select', row)"
+    >
+        <!-- Strip status stok -->
+        <span class="absolute inset-y-0 left-0 w-2" :class="barClass[status]" aria-hidden="true" />
 
-        <!-- Baris 1 (HP) / kiri (desktop): nama, SKU, angka pusat -->
-        <div class="flex min-w-0 flex-1 items-start justify-between gap-3">
+        <!-- Nama + SKU (+ angka pusat di HP) -->
+        <div class="flex min-w-0 flex-1 items-center justify-between gap-3 lg:pr-4">
             <div class="min-w-0">
-                <p class="truncate font-semibold text-ink">{{ row.name }}</p>
-                <p class="flex flex-wrap items-center gap-2 text-sm text-ink-muted">
-                    <span>SKU {{ row.sku }}</span>
-                    <StockBadge :quantity="row.quantity" :min-stock="row.min_stock" />
-                </p>
+                <button
+                    v-if="canManage"
+                    type="button"
+                    class="block max-w-full truncate rounded-sm text-left text-base font-semibold text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                    :aria-pressed="!!selected"
+                    @click.stop="$emit('select', row)"
+                >
+                    {{ row.name }}
+                </button>
+                <p v-else class="truncate text-base font-semibold text-ink">{{ row.name }}</p>
+                <p class="text-sm text-ink-muted">{{ row.sku }}</p>
             </div>
-            <div class="shrink-0 text-right">
-                <span class="block text-xs font-semibold text-ink-muted">Pusat</span>
-                <span class="block rounded px-1 text-stock tabular-nums text-ink" :class="{ 'motion-safe:animate-flash': flashing }">
-                    {{ formatNumber(row.quantity) }}
-                </span>
+            <div class="shrink-0 text-right lg:hidden">
+                <span class="block text-xs text-ink-muted">Pusat</span>
+                <span class="block text-[25px] font-bold leading-8 tabular-nums" :class="qtyClass[status]">{{ formatNumber(row.quantity) }}</span>
             </div>
         </div>
 
-        <!-- Baris 2 (HP) / kanan (desktop): tiga jalur toko -->
-        <div class="grid grid-cols-3 gap-2 lg:w-64">
+        <!-- Pusat (desktop) -->
+        <div class="hidden w-28 shrink-0 flex-col items-center justify-center border-l border-line lg:flex">
+            <span class="text-xs text-ink-muted">Pusat</span>
+            <span class="rounded px-1 text-[25px] font-bold leading-8 tabular-nums" :class="[qtyClass[status], { 'motion-safe:animate-flash': flashing }]">
+                {{ formatNumber(row.quantity) }}
+            </span>
+        </div>
+
+        <!-- Tiga jalur toko -->
+        <div class="grid grid-cols-3 gap-2 lg:flex lg:gap-0">
             <div
                 v-for="lane in lanes"
                 :key="lane.marketplace.id"
-                class="flex items-center justify-between gap-1 rounded-md border border-line px-2 py-1.5"
-                :class="lane.behind ? 'border-b-[3px] border-b-sasirangan-400 bg-sasirangan-50' : ''"
+                class="flex items-center justify-center gap-2 rounded-md border border-line px-2 py-1.5 lg:w-28 lg:shrink-0 lg:rounded-none lg:border-0 lg:border-l lg:py-0"
+                :class="lane.behind ? 'border-b-[3px] border-b-sasirangan-400 bg-sasirangan-50 lg:border-b-[3px] lg:border-b-sasirangan-400' : ''"
             >
-                <span
-                    class="inline-flex size-5 items-center justify-center rounded text-xs font-semibold text-white"
-                    :class="lane.style.bg"
-                    :title="lane.marketplace.name"
-                    aria-hidden="true"
-                >
+                <span class="inline-flex size-6 items-center justify-center rounded-full text-xs font-semibold text-white" :class="lane.style.bg" :title="lane.marketplace.name" aria-hidden="true">
                     {{ lane.style.initial }}
                 </span>
                 <span class="sr-only">{{ shortMarketplaceName(lane.marketplace.name) }}:</span>
-                <span class="inline-flex items-center gap-0.5 font-semibold tabular-nums" :class="lane.listed ? 'text-ink' : 'text-ink-muted line-through'">
+                <span
+                    class="inline-flex items-center gap-1 text-base tabular-nums"
+                    :class="[lane.listed ? (lane.behind ? 'font-semibold text-status-menipis-fg' : 'text-ink') : 'text-ink-muted line-through']"
+                >
                     {{ lane.qty === null ? '—' : formatNumber(lane.qty) }}
                     <RefreshCw v-if="lane.behind" class="size-3.5 text-status-menipis-fg" aria-hidden="true" />
                     <span v-if="lane.behind" class="sr-only">(tertinggal)</span>
@@ -109,21 +130,13 @@ watch(
             </div>
         </div>
 
-        <!-- Ujung: status sinkron gabungan + aksi -->
-        <div class="flex items-center justify-between gap-3 lg:w-auto lg:flex-col lg:items-end lg:justify-center">
-            <div class="text-sm lg:text-right">
-                <p v-if="behindCount === 0" class="inline-flex items-center gap-1 font-semibold text-status-aman-fg">
-                    <CircleCheck class="size-4" aria-hidden="true" /> Selaras
-                </p>
-                <p v-else class="inline-flex items-center gap-1 font-semibold text-status-sinkron-fg">
-                    <RefreshCw class="size-4" aria-hidden="true" /> {{ behindCount }} toko tertinggal
-                </p>
-                <p class="text-xs text-ink-muted">Sinkron {{ formatRelative(lastSync, now.getTime()) }}</p>
-            </div>
-            <div v-if="canManage" class="flex gap-2">
-                <Button size="sm" variant="outline" @click="$emit('adjust', row)">Sesuaikan</Button>
-                <Button size="sm" @click="$emit('restock', row)">Restok</Button>
-            </div>
+        <!-- Status sinkron gabungan -->
+        <div class="flex items-center justify-between gap-3 lg:w-44 lg:shrink-0 lg:flex-col lg:items-end lg:justify-center lg:gap-0.5 lg:border-l lg:border-line lg:px-4">
+            <p v-if="behindCount === 0" class="inline-flex items-center gap-1 text-[13px] font-semibold text-status-aman-fg">
+                <Check class="size-3.5" aria-hidden="true" /> Selaras
+            </p>
+            <StatusBadge v-else tone="blue">{{ behindCount }} toko tertinggal</StatusBadge>
+            <p class="text-sm text-ink-muted">{{ formatRelative(lastSync, now.getTime()) }}</p>
         </div>
     </li>
 </template>

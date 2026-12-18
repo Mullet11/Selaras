@@ -13,6 +13,7 @@ class DatabaseSeeder extends Seeder
             UserSeeder::class,
             MarketplaceSeeder::class,
             ProductSeeder::class, // butuh user Owner dan marketplace
+            DemoOrderSeeder::class, // pesanan dummy 7 hari, lewat OrderService
         ]);
     }
 }

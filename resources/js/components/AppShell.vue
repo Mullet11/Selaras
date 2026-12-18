@@ -14,8 +14,9 @@ onMounted(() => {
     // Desktop (≥ 1024px): sidebar terbuka. Tablet: hanya ikon (design.md §7).
     // HP (< 768px) memakai menu laci (sheet) bawaan komponen sidebar.
     // Pilihan pengguna (tombol buka/tutup) disimpan dan dipakai lagi.
+    // Desktop selalu terbuka (tidak ada tombol buka/tutup di desktop, sesuai Figma).
     const saved = localStorage.getItem('sidebar');
-    isOpen.value = saved !== null ? saved === 'true' : window.innerWidth >= 1024;
+    isOpen.value = window.innerWidth >= 1024 ? true : saved !== null ? saved === 'true' : false;
 });
 
 const handleSidebarChange = (open: boolean) => {

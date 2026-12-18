@@ -47,11 +47,11 @@ function submit() {
             </dl>
 
             <FormField id="restock-qty" label="Tambah" required :error="form.errors.qty" v-slot="{ describedBy, invalid }">
-                <Input id="restock-qty" v-model="form.qty" type="number" min="1" max="10000" step="1" inputmode="numeric" class="h-11" :aria-describedby="describedBy" :aria-invalid="invalid" autofocus />
+                <Input id="restock-qty" v-model="form.qty" type="number" min="1" max="10000" step="1" inputmode="numeric" class="h-[42px]" :aria-describedby="describedBy" :aria-invalid="invalid" autofocus />
             </FormField>
 
             <FormField id="restock-note" label="Catatan" :error="form.errors.note" hint="Opsional, contoh: Kiriman distributor." v-slot="{ describedBy, invalid }">
-                <Input id="restock-note" v-model="form.note" maxlength="255" class="h-11" :aria-describedby="describedBy" :aria-invalid="invalid" />
+                <Input id="restock-note" v-model="form.note" maxlength="255" class="h-[42px]" :aria-describedby="describedBy" :aria-invalid="invalid" />
             </FormField>
 
             <p class="text-sm" aria-live="polite">

@@ -33,7 +33,6 @@ function submit() {
             { title: 'Tambah produk', href: '/products/create' },
         ]"
     >
-        <h1 class="mb-4 text-xl font-bold text-ink">Tambah produk</h1>
-        <ProductForm :form="form" :categories="categories" :marketplaces="marketplaces" is-new @submit="submit" />
+        <ProductForm title="Tambah produk" :form="form" :categories="categories" :marketplaces="marketplaces" is-new @submit="submit" />
     </AppLayout>
 </template>

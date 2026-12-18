@@ -50,7 +50,7 @@ function submit() {
 
             <FormField id="adjust-qty" label="Stok baru" required :error="form.errors.quantity" v-slot="{ describedBy, invalid }">
                 <div class="flex items-center gap-3">
-                    <Input id="adjust-qty" v-model="form.quantity" type="number" min="0" step="1" inputmode="numeric" class="h-11 w-32" :aria-describedby="describedBy" :aria-invalid="invalid" />
+                    <Input id="adjust-qty" v-model="form.quantity" type="number" min="0" step="1" inputmode="numeric" class="h-[42px] w-32" :aria-describedby="describedBy" :aria-invalid="invalid" />
                     <span v-if="difference !== null" class="text-sm font-semibold tabular-nums" :class="difference < 0 ? 'text-status-habis-fg' : 'text-status-aman-fg'" aria-live="polite">
                         (selisih {{ difference > 0 ? '+' : difference < 0 ? '−' : '' }}{{ formatNumber(Math.abs(difference)) }})
                     </span>
@@ -61,7 +61,7 @@ function submit() {
                 <select
                     id="adjust-reason"
                     v-model="form.reason"
-                    class="h-11 w-full rounded-md border border-input bg-surface px-3 text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    class="h-[42px] w-full rounded-md border border-input bg-surface px-3 text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     :aria-describedby="describedBy"
                     :aria-invalid="invalid"
                 >
@@ -71,7 +71,7 @@ function submit() {
             </FormField>
 
             <FormField id="adjust-note" label="Keterangan" required :error="form.errors.note" hint="Contoh: 2 botol bocor." v-slot="{ describedBy, invalid }">
-                <Input id="adjust-note" v-model="form.note" maxlength="255" class="h-11" :aria-describedby="describedBy" :aria-invalid="invalid" />
+                <Input id="adjust-note" v-model="form.note" maxlength="255" class="h-[42px]" :aria-describedby="describedBy" :aria-invalid="invalid" />
             </FormField>
         </form>
 

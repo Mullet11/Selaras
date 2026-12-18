@@ -15,9 +15,10 @@ withDefaults(
         description: string;
         confirmLabel: string;
         processing?: boolean;
-        size?: 'default' | 'sm';
+        size?: 'default' | 'sm' | 'inline';
+        variant?: 'outline' | 'text' | 'text-muted' | 'text-danger';
     }>(),
-    { processing: false, size: 'sm' },
+    { processing: false, size: 'sm', variant: 'outline' },
 );
 
 const emit = defineEmits<{ confirm: [done: () => void] }>();
@@ -30,7 +31,7 @@ function confirm() {
 </script>
 
 <template>
-    <Button type="button" variant="outline" :size="size" @click="open = true">{{ label }}</Button>
+    <Button type="button" :variant="variant" :size="size" @click="open = true">{{ label }}</Button>
 
     <Modal v-model:open="open" :title="title" :description="description">
         <template #footer>

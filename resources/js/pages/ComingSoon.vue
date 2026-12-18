@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import EmptyState from '@/components/EmptyState.vue';
+import PageHeader from '@/components/PageHeader.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { Head } from '@inertiajs/vue3';
 import { Hammer } from 'lucide-vue-next';
@@ -16,7 +17,7 @@ const breadcrumbs = [{ title: props.title, href: '#' }];
     <Head :title="title" />
 
     <AppLayout :breadcrumbs="breadcrumbs">
-        <h1 class="mb-4 text-xl font-bold text-ink">{{ title }}</h1>
+        <PageHeader :title="title" />
         <EmptyState :icon="Hammer" title="Segera hadir" description="Halaman ini sedang dibangun dan akan tersedia di tahap berikutnya." />
     </AppLayout>
 </template>

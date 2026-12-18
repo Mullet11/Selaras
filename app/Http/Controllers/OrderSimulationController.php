@@ -9,6 +9,9 @@ use App\Models\Order;
 use App\Models\Product;
 use App\Models\Stock;
 use App\Services\OrderService;
+use App\Services\OversellTestRunner;
+use Illuminate\Support\Facades\Gate;
+use Throwable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -44,6 +47,7 @@ class OrderSimulationController extends Controller
             'marketplaces' => Marketplace::where('is_active', true)->orderBy('id')->get(['id', 'code', 'name']),
             'products' => $products,
             'results' => $request->session()->get('simulation_results', []),
+            'oversellResult' => $request->user()->can('oversell-test') ? $request->session()->get('oversell_result') : null,
         ]);
     }
 
@@ -74,6 +78,34 @@ class OrderSimulationController extends Controller
         $this->pushResult($request, true, $message);
 
         return back()->with('success', "Pesanan {$order->code} dibuat.");
+    }
+
+    /**
+     * Mode demo "Uji oversell" (Owner): N proses paralel memesan produk demo berstok 1.
+     * Pengujiannya sungguhan (proses terpisah, transaksi terpisah), bukan animasi.
+     */
+    public function oversellTest(Request $request, OversellTestRunner $runner): RedirectResponse
+    {
+        Gate::authorize('oversell-test');
+
+        $n = (int) $request->validate(['n' => ['required', 'integer', 'in:2,5,10']])['n'];
+
+        try {
+            $result = $runner->run($n, $request->user());
+        } catch (Throwable $e) {
+            report($e);
+
+            return back()->with('error', 'Uji oversell tidak bisa dijalankan. Stok tidak berubah. Coba lagi, atau jalankan php artisan selaras:race-test dari terminal.');
+        }
+
+        $request->session()->put('oversell_result', $result + ['at' => now()->toIso8601String()]);
+
+        return back()->with(
+            $result['passed'] ? 'success' : 'error',
+            $result['passed']
+                ? "Uji oversell lulus: dari {$n} pesanan bersamaan, 1 diterima dan ".($n - 1).' ditolak. Stok tidak minus.'
+                : 'Uji oversell GAGAL. Lihat rinciannya di bawah.'
+        );
     }
 
     private function pushResult(Request $request, bool $ok, string $message): void
