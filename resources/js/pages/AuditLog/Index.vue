@@ -17,8 +17,9 @@ import { computed, ref } from 'vue';
 const props = defineProps<{
     movements: LaravelPaginator<MovementRow>;
     products: { id: number; name: string }[];
+    users: { id: number; name: string }[];
     sources: Option[];
-    filters: { product: string | number; source: string; from: string; to: string };
+    filters: { product: string | number; user: string | number; source: string; from: string; to: string };
 }>();
 
 const filter = ref({ ...props.filters });
@@ -29,7 +30,7 @@ function applyFilters() {
     router.get(route('audit.index'), query, { preserveState: true, preserveScroll: true, replace: true });
 }
 function resetFilters() {
-    filter.value = { product: '', source: '', from: '', to: '' };
+    filter.value = { product: '', user: '', source: '', from: '', to: '' };
     applyFilters();
 }
 
@@ -69,6 +70,16 @@ function sourceDetail(m: MovementRow): string {
             <div class="grid w-full gap-3 sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:justify-end">
                 <DateRangeFilter v-model:from="filter.from" v-model:to="filter.to" compact class="sm:w-[22rem]" @change="applyFilters" />
                 <FilterSelect
+                    id="filter-user"
+                    v-model="filter.user"
+                    label="Pengguna"
+                    hide-label
+                    placeholder="Semua pengguna"
+                    :options="users.map((u) => ({ value: u.id, label: u.name }))"
+                    class="sm:w-44"
+                    @change="applyFilters"
+                />
+                <FilterSelect
                     id="filter-product"
                     v-model="filter.product"
                     label="Produk"
@@ -83,7 +94,7 @@ function sourceDetail(m: MovementRow): string {
             </div>
         </PageHeader>
 
-        <EmptyState v-if="movements.data.length === 0 && hasFilters" title="Tidak ada catatan yang cocok" description="Coba ubah produk, sumber, atau rentang tanggal.">
+        <EmptyState v-if="movements.data.length === 0 && hasFilters" title="Tidak ada catatan yang cocok" description="Coba ubah pengguna, produk, sumber, atau rentang tanggal.">
             <Button variant="outline" @click="resetFilters">Hapus filter</Button>
         </EmptyState>
         <EmptyState v-else-if="movements.data.length === 0" :icon="History" title="Belum ada catatan" description="Setiap perubahan stok akan tercatat di sini." />

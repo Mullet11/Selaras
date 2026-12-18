@@ -33,6 +33,11 @@ class ReportController extends Controller
             'total' => $this->reports->count($type, $from, $to),
             'previewLimit' => ReportService::PREVIEW_ROWS,
             'usesDateRange' => $type !== 'stock',
+            // Laporan Penjualan: ringkasan seluruh rentang + tabel per produk (desain Figma)
+            'salesSummary' => $type === 'sales' ? $this->reports->salesSummary($from, $to) : null,
+            'productSales' => $type === 'sales'
+                ? ['headers' => $this->reports->productSalesHeaders(), 'rows' => $this->reports->productSales($from, $to)]
+                : null,
         ]);
     }
 
@@ -40,17 +45,28 @@ class ReportController extends Controller
     {
         [$type, $from, $to] = $this->filters($request);
 
-        $filename = sprintf('selaras-%s-%s.csv', $type, $type === 'stock' ? now()->format('Ymd') : $from->format('Ymd').'-'.$to->format('Ymd'));
-        $headers = $this->reports->headers($type);
+        // Penjualan bisa diekspor per hari × toko (bawaan) atau per produk (?group=product)
+        $group = $request->validate(['group' => ['nullable', 'in:day,product']])['group'] ?? null;
+        $byProduct = $type === 'sales' && $group === 'product';
+        $name = $byProduct ? 'sales-produk' : $type;
 
-        return response()->streamDownload(function () use ($type, $from, $to, $headers) {
+        $filename = sprintf('selaras-%s-%s.csv', $name, $type === 'stock' ? now()->format('Ymd') : $from->format('Ymd').'-'.$to->format('Ymd'));
+        $headers = $byProduct ? $this->reports->productSalesHeaders() : $this->reports->headers($type);
+
+        return response()->streamDownload(function () use ($type, $from, $to, $headers, $byProduct) {
             $out = fopen('php://output', 'w');
             fwrite($out, "\xEF\xBB\xBF"); // BOM agar Excel membaca UTF-8 dengan benar
             fputcsv($out, $headers, ';');
 
-            $this->reports->each($type, $from, $to, function (array $row) use ($out) {
+            $write = function (array $row) use ($out) {
                 fputcsv($out, array_map([$this, 'safeCell'], $row), ';');
-            });
+            };
+
+            if ($byProduct) {
+                array_map($write, $this->reports->productSales($from, $to));
+            } else {
+                $this->reports->each($type, $from, $to, $write);
+            }
 
             fclose($out);
         }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);

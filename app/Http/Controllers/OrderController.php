@@ -31,6 +31,7 @@ class OrderController extends Controller
             'status' => ['nullable', Rule::enum(OrderStatus::class)],
             'from' => ['nullable', 'date_format:Y-m-d'],
             'to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:from'],
+            'selected' => ['nullable', 'integer'],
         ]);
 
         $orders = Order::query()
@@ -54,8 +55,17 @@ class OrderController extends Controller
                 'status_label' => $o->status->label(),
             ]);
 
+        // Panel detail di samping daftar (desain Figma): pesanan terpilih, atau baris pertama.
+        // Data dan hak aksinya sama persis dengan halaman detail /orders/{order}.
+        $selectedId = $filters['selected'] ?? $orders->first()['id'] ?? null;
+        $selectedOrder = $selectedId ? Order::find($selectedId) : null;
+        if ($selectedOrder) {
+            $this->authorize('view', $selectedOrder);
+        }
+
         return Inertia::render('Orders/Index', [
             'orders' => $orders,
+            'selected' => $selectedOrder ? $this->detail($request, $selectedOrder) : null,
             'marketplaces' => Marketplace::orderBy('id')->get(['id', 'code', 'name']),
             'statuses' => collect(OrderStatus::cases())->map(fn ($s) => ['value' => $s->value, 'label' => $s->label()]),
             'filters' => [
@@ -71,6 +81,12 @@ class OrderController extends Controller
     {
         $this->authorize('view', $order);
 
+        return Inertia::render('Orders/Show', $this->detail($request, $order));
+    }
+
+    /** Detail satu pesanan + riwayat stok + hak batal/retur. Dipakai halaman detail dan panel di daftar. */
+    private function detail(Request $request, Order $order): array
+    {
         $order->load(['marketplace:id,code,name', 'creator:id,name', 'items.product:id,name,sku']);
         $current = Stock::whereIn('product_id', $order->items->pluck('product_id'))->pluck('quantity', 'product_id');
 
@@ -92,7 +108,7 @@ class OrderController extends Controller
         $user = $request->user();
         $completed = $order->status === OrderStatus::Completed;
 
-        return Inertia::render('Orders/Show', [
+        return [
             'order' => [
                 'id' => $order->id,
                 'code' => $order->code,
@@ -120,7 +136,7 @@ class OrderController extends Controller
                 'cancel' => $completed && $user->can('cancel', $order),
                 'return' => $completed && $user->can('return', $order),
             ],
-        ]);
+        ];
     }
 
     public function cancel(Request $request, Order $order): RedirectResponse

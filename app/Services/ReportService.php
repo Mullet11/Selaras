@@ -96,6 +96,67 @@ class ReportService
             ]);
     }
 
+    /** Ringkasan penjualan seluruh rentang (pesanan selesai saja). */
+    public function salesSummary(Carbon $from, Carbon $to): array
+    {
+        $row = Order::query()
+            ->join('order_items', 'order_items.order_id', '=', 'orders.id')
+            ->where('orders.status', OrderStatus::Completed)
+            ->whereBetween('orders.created_at', [$from, $to])
+            ->selectRaw('count(distinct orders.id) as orders')
+            ->selectRaw('coalesce(sum(order_items.qty), 0) as units')
+            ->selectRaw('coalesce(sum(order_items.qty * order_items.unit_price), 0) as revenue')
+            ->first();
+
+        return ['revenue' => (int) $row->revenue, 'orders' => (int) $row->orders, 'units' => (int) $row->units];
+    }
+
+    /** @return list<string> Header laporan penjualan per produk: satu kolom unit per toko. */
+    public function productSalesHeaders(): array
+    {
+        $stores = Marketplace::orderBy('id')->pluck('name')
+            ->map(fn ($name) => trim(preg_replace('/\s*\(simulasi\)\s*/i', '', $name)))
+            ->all();
+
+        return ['Produk', ...$stores, 'Total terjual', 'Nilai penjualan (Rp)'];
+    }
+
+    /**
+     * Penjualan per produk (pesanan selesai saja): unit per toko, total unit, nilai penjualan.
+     * Diurutkan dari nilai penjualan terbesar. Produk yang sudah diarsipkan tetap dihitung.
+     *
+     * @return list<list<string|int>>
+     */
+    public function productSales(Carbon $from, Carbon $to): array
+    {
+        $storeIds = Marketplace::orderBy('id')->pluck('id')->all();
+
+        $grouped = Order::query()
+            ->join('order_items', 'order_items.order_id', '=', 'orders.id')
+            ->join('products', 'products.id', '=', 'order_items.product_id')
+            ->where('orders.status', OrderStatus::Completed)
+            ->whereBetween('orders.created_at', [$from, $to])
+            ->groupBy('order_items.product_id', 'products.name', 'orders.marketplace_id')
+            ->get([
+                'order_items.product_id',
+                'products.name',
+                'orders.marketplace_id',
+                DB::raw('sum(order_items.qty) as qty'),
+                DB::raw('sum(order_items.qty * order_items.unit_price) as revenue'),
+            ])
+            ->groupBy('product_id');
+
+        return $grouped
+            ->map(function ($rows) use ($storeIds) {
+                $perStore = array_map(fn ($id) => (int) $rows->where('marketplace_id', $id)->sum('qty'), $storeIds);
+
+                return [$rows->first()->name, ...$perStore, (int) $rows->sum('qty'), (int) $rows->sum('revenue')];
+            })
+            ->sortByDesc(fn ($row) => end($row))
+            ->values()
+            ->all();
+    }
+
     private function sales(Carbon $from, Carbon $to, callable $emit): void
     {
         $names = Marketplace::pluck('name', 'id');

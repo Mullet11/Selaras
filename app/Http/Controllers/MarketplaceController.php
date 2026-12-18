@@ -62,6 +62,7 @@ class MarketplaceController extends Controller
                 'marketplace_listings.product_id',
                 'products.name',
                 'products.sku',
+                'products.price',
                 'products.min_stock',
                 'stock.quantity as central_qty',
                 'marketplace_listings.synced_qty',
@@ -73,6 +74,8 @@ class MarketplaceController extends Controller
                 'product_id' => $l->product_id,
                 'name' => $l->name,
                 'sku' => $l->sku,
+                // Listing tidak punya harga sendiri: harga di toko = harga produk
+                'price' => (int) $l->price,
                 'min_stock' => $l->min_stock,
                 'central_qty' => (int) $l->central_qty,
                 'synced_qty' => $l->synced_qty,

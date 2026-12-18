@@ -26,7 +26,7 @@ class StockController extends Controller
 
         $filters = $request->validate([
             'q' => ['nullable', 'string', 'max:100'],
-            'status' => ['nullable', 'in:menipis,habis,belum-sinkron'],
+            'status' => ['nullable', 'in:aman,menipis,habis,belum-sinkron'],
         ]);
 
         $products = Product::query()
@@ -36,6 +36,7 @@ class StockController extends Controller
             ->when($filters['q'] ?? null, function ($query, $q) {
                 $query->where(fn ($w) => $w->where('products.name', 'ilike', "%{$q}%")->orWhere('products.sku', 'ilike', "%{$q}%"));
             })
+            ->when(($filters['status'] ?? null) === 'aman', fn ($q) => $q->whereColumn('stock.quantity', '>', 'products.min_stock'))
             ->when(($filters['status'] ?? null) === 'menipis', fn ($q) => $q->where('stock.quantity', '>', 0)->whereColumn('stock.quantity', '<=', 'products.min_stock'))
             ->when(($filters['status'] ?? null) === 'habis', fn ($q) => $q->where('stock.quantity', 0))
             ->when(($filters['status'] ?? null) === 'belum-sinkron', fn ($q) => $q->whereExists(function ($sub) {

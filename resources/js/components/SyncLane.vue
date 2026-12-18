@@ -1,18 +1,19 @@
 <script setup lang="ts">
 import StatusBadge from '@/components/StatusBadge.vue';
+import { Button } from '@/components/ui/button';
 import { formatNumber, formatRelative } from '@/composables/useFormat';
 import { marketplaceStyle, shortMarketplaceName } from '@/composables/useMarketplace';
 import { stockStatus } from '@/composables/useStockStatus';
 import type { MarketplaceOption, StockRow } from '@/types';
 import { useNow } from '@vueuse/core';
-import { Check, RefreshCw } from 'lucide-vue-next';
+import { Check, Plus, RefreshCw } from 'lucide-vue-next';
 import { computed, ref, watch } from 'vue';
 
 /**
  * Jalur Sinkron (Figma Stok Pusat): satu baris tabel per produk.
  * Strip status 8px | nama + SKU | Pusat | tiga jalur toko | status sinkron.
  * Jalur yang angkanya beda dari pusat diberi latar kuning lembut, garis bawah 3px, dan ikon ↻.
- * Baris bisa dipilih (untuk tombol Penyesuaian/Restok di header halaman).
+ * Baris bisa dipilih (untuk tombol di header halaman) dan punya aksi Restok/Sesuaikan sendiri.
  */
 const props = defineProps<{
     row: StockRow;
@@ -21,7 +22,7 @@ const props = defineProps<{
     selected?: boolean;
 }>();
 
-defineEmits<{ select: [row: StockRow] }>();
+defineEmits<{ select: [row: StockRow]; restock: [row: StockRow]; adjust: [row: StockRow] }>();
 
 const now = useNow({ interval: 1000 });
 
@@ -137,6 +138,12 @@ watch(
             </p>
             <StatusBadge v-else tone="blue">{{ behindCount }} toko tertinggal</StatusBadge>
             <p class="text-sm text-ink-muted">{{ formatRelative(lastSync, now.getTime()) }}</p>
+        </div>
+
+        <!-- Aksi per baris -->
+        <div v-if="canManage" class="flex items-center justify-end gap-3 lg:w-40 lg:shrink-0 lg:border-l lg:border-line lg:px-4">
+            <Button variant="text-muted" size="inline" :aria-label="`Sesuaikan stok ${row.name}`" @click.stop="$emit('adjust', row)">Sesuaikan</Button>
+            <Button size="sm" :aria-label="`Restok ${row.name}`" @click.stop="$emit('restock', row)"><Plus aria-hidden="true" /> Restok</Button>
         </div>
     </li>
 </template>

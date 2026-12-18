@@ -11,7 +11,7 @@ import { CircleCheck, CircleX, LoaderCircle, Minus, Plus, Trash2, TriangleAlert,
 import { computed, watch } from 'vue';
 
 type SimProduct = { id: number; name: string; sku: string; price: number; quantity: number; listed_marketplace_ids: number[] };
-type SimResult = { ok: boolean; message: string; at: string };
+type SimResult = { ok: boolean; message: string; at: string; marketplace_code?: string; order_code?: string | null };
 type Line = { product_id: number | ''; qty: number };
 type OrderForm = { marketplace_id: number | ''; items: Line[]; idempotency_key: string };
 type OversellResult = {
@@ -285,11 +285,20 @@ function submit() {
                     <p v-if="results.length === 0" class="text-sm text-ink-muted">Belum ada pesanan. Hasil simulasi akan muncul di sini.</p>
                     <ol v-else class="overflow-hidden rounded-lg border border-line" aria-live="polite">
                         <li v-for="(r, i) in results" :key="i" class="flex items-center gap-3 border-t border-line px-3 py-3 first:border-t-0">
-                            <CircleCheck v-if="r.ok" class="size-5 shrink-0 text-status-aman-fg" aria-hidden="true" />
-                            <CircleX v-else class="size-5 shrink-0 text-status-habis-fg" aria-hidden="true" />
+                            <span
+                                v-if="r.marketplace_code"
+                                class="inline-flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold text-white"
+                                :class="marketplaceStyle(r.marketplace_code).bg"
+                                aria-hidden="true"
+                                >{{ marketplaceStyle(r.marketplace_code).initial }}</span
+                            >
+                            <template v-else>
+                                <CircleCheck v-if="r.ok" class="size-5 shrink-0 text-status-aman-fg" aria-hidden="true" />
+                                <CircleX v-else class="size-5 shrink-0 text-status-habis-fg" aria-hidden="true" />
+                            </template>
                             <div class="min-w-0 flex-1">
-                                <p class="text-base font-semibold text-ink">{{ r.message }}</p>
-                                <p class="text-sm text-ink-muted">{{ formatDateTime(r.at) }}</p>
+                                <p class="text-base font-semibold text-ink">{{ r.order_code ?? (r.ok ? 'Pesanan dibuat' : 'Pesanan ditolak') }}</p>
+                                <p class="text-sm text-ink-muted">{{ r.message }} · {{ formatDateTime(r.at) }}</p>
                             </div>
                             <StatusBadge :tone="r.ok ? 'green' : 'red'">{{ r.ok ? 'Berhasil' : 'Ditolak' }}</StatusBadge>
                         </li>

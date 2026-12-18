@@ -1,13 +1,18 @@
 <script setup lang="ts">
+import PageHeader from '@/components/PageHeader.vue';
 import ProductForm from '@/components/ProductForm.vue';
+import ProductListing from '@/components/ProductListing.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
-import type { MarketplaceOption, Product, ProductFormData } from '@/types';
+import type { MarketplaceOption, Paginated, Product, ProductFormData } from '@/types';
 import { Head, useForm } from '@inertiajs/vue3';
 
 const props = defineProps<{
     product: Product;
+    products: Paginated<Product>;
     categories: string[];
     marketplaces: MarketplaceOption[];
+    filters: { q: string; category: string };
+    canArchive: boolean;
 }>();
 
 // Tanpa field stok: stok hanya berubah lewat Stok Pusat atau pesanan
@@ -34,14 +39,30 @@ function submit() {
             { title: 'Ubah produk', href: '#' },
         ]"
     >
-        <ProductForm
-            title="Ubah produk"
-            :form="form"
-            :categories="categories"
-            :marketplaces="marketplaces"
-            :is-new="false"
-            :current-stock="product.quantity"
-            @submit="submit"
-        />
+        <PageHeader title="Produk" />
+
+        <!-- Desain Figma: daftar produk di kiri, form sebagai panel di kanan -->
+        <div class="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_22.5rem]">
+            <ProductListing
+                class="order-2 xl:order-1"
+                :products="products"
+                :categories="categories"
+                :marketplaces="marketplaces"
+                :filters="filters"
+                :can-archive="canArchive"
+                :active-id="product.id"
+                compact
+            />
+            <ProductForm
+                class="order-1 xl:sticky xl:top-6 xl:order-2"
+                title="Ubah produk"
+                :form="form"
+                :categories="categories"
+                :marketplaces="marketplaces"
+                :is-new="false"
+                :current-stock="product.quantity"
+                @submit="submit"
+            />
+        </div>
     </AppLayout>
 </template>

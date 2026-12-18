@@ -4,6 +4,7 @@
  * md ke atas: tabel biasa. Di bawah md (HP): setiap baris jadi kartu (design.md §6.3, §7).
  * Isi sel bisa diganti lewat slot bernama `cell-<key>`, contoh: <template #cell-status="{ row }">.
  * Kolom bisa diberi `class` tambahan lewat prop `colClass` (contoh lebar atau warna abu).
+ * `selectedKey` menyorot satu baris; `clickable` + event `rowClick` untuk memilih baris dengan klik.
  */
 import type { TableColumn } from '@/types';
 
@@ -14,7 +15,10 @@ defineProps<{
     caption?: string;
     colClass?: Record<string, string>;
     selectedKey?: unknown;
+    clickable?: boolean;
 }>();
+
+defineEmits<{ rowClick: [row: T] }>();
 </script>
 
 <template>
@@ -41,7 +45,8 @@ defineProps<{
                         v-for="row in rows"
                         :key="String(row[rowKey])"
                         class="border-b border-line last:border-0"
-                        :class="selectedKey !== undefined && row[rowKey] === selectedKey ? 'bg-[#F3F8F6]' : 'hover:bg-[#F3F8F6]'"
+                        :class="[selectedKey !== undefined && row[rowKey] === selectedKey ? 'bg-[#F3F8F6]' : 'hover:bg-[#F3F8F6]', clickable ? 'cursor-pointer' : '']"
+                        @click="clickable && $emit('rowClick', row)"
                     >
                         <td
                             v-for="col in columns"

@@ -28,6 +28,7 @@ const q = ref(props.filters.q);
 
 const chips = [
     { value: '', label: 'Semua' },
+    { value: 'aman', label: 'Aman' },
     { value: 'menipis', label: 'Menipis' },
     { value: 'habis', label: 'Habis' },
     { value: 'belum-sinkron', label: 'Belum sinkron' },
@@ -51,6 +52,14 @@ const adjustOpen = ref(false);
 
 function select(row: StockRow) {
     selectedId.value = selectedId.value === row.id ? null : row.id;
+}
+function openRestock(row: StockRow) {
+    selectedId.value = row.id;
+    restockOpen.value = true;
+}
+function openAdjust(row: StockRow) {
+    selectedId.value = row.id;
+    adjustOpen.value = true;
 }
 </script>
 
@@ -98,6 +107,8 @@ function select(row: StockRow) {
                     :can-manage="canManage"
                     :selected="row.id === selectedId"
                     @select="select"
+                    @restock="openRestock"
+                    @adjust="openAdjust"
                 />
             </ul>
             <Pagination :links="rows.meta.links" />

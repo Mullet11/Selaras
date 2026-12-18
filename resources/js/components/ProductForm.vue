@@ -27,7 +27,7 @@ defineEmits<{ submit: [] }>();
 </script>
 
 <template>
-    <form class="grid w-full max-w-[480px] gap-4 rounded-lg border border-line bg-surface p-[25px]" novalidate @submit.prevent="$emit('submit')">
+    <form class="grid w-full gap-4 rounded-lg border border-line bg-surface p-[25px]" novalidate @submit.prevent="$emit('submit')">
         <div class="flex items-center justify-between gap-3 border-b border-line pb-4">
             <h1 class="text-lg font-bold leading-[26px] text-ink">{{ title }}</h1>
             <Link
@@ -54,7 +54,7 @@ defineEmits<{ submit: [] }>();
             </datalist>
         </FormField>
 
-        <div class="grid gap-4 sm:grid-cols-2 sm:gap-3">
+        <div class="grid grid-cols-2 gap-3">
             <FormField id="price" label="Harga (Rp)" required :error="form.errors.price" v-slot="{ describedBy, invalid }">
                 <Input id="price" v-model="form.price" type="number" min="0" step="1" inputmode="numeric" placeholder="15500" :aria-describedby="describedBy" :aria-invalid="invalid" />
             </FormField>

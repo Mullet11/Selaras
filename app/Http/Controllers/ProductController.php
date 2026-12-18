@@ -27,13 +27,22 @@ class ProductController extends Controller
     {
         $this->authorize('viewAny', Product::class);
 
+        return Inertia::render('Products/Index', $this->listProps($request));
+    }
+
+    /**
+     * Data daftar produk. Dipakai juga oleh halaman Tambah/Ubah agar form tampil
+     * sebagai panel di samping daftar (desain Figma). Hanya-baca, field eksplisit lewat ProductResource.
+     */
+    private function listProps(Request $request): array
+    {
         $filters = $request->validate([
             'q' => ['nullable', 'string', 'max:100'],
             'category' => ['nullable', 'string', 'max:50'],
         ]);
 
         $products = Product::query()
-            ->with('stock')
+            ->with(['stock', 'listings' => fn ($q) => $q->where('is_listed', true)])
             ->when($filters['q'] ?? null, function ($query, $q) {
                 $query->where(fn ($w) => $w->where('name', 'ilike', "%{$q}%")->orWhere('sku', 'ilike', "%{$q}%"));
             })
@@ -42,22 +51,20 @@ class ProductController extends Controller
             ->paginate(15)
             ->withQueryString();
 
-        return Inertia::render('Products/Index', [
+        return [
             'products' => ProductResource::collection($products),
             'categories' => $this->categories(),
+            'marketplaces' => $this->marketplaces(),
             'filters' => ['q' => $filters['q'] ?? '', 'category' => $filters['category'] ?? ''],
             'canArchive' => $request->user()->can('delete', Product::class),
-        ]);
+        ];
     }
 
-    public function create(): Response
+    public function create(Request $request): Response
     {
         $this->authorize('create', Product::class);
 
-        return Inertia::render('Products/Create', [
-            'categories' => $this->categories(),
-            'marketplaces' => $this->marketplaces(),
-        ]);
+        return Inertia::render('Products/Create', $this->listProps($request));
     }
 
     public function store(StoreProductRequest $request): RedirectResponse
@@ -78,14 +85,13 @@ class ProductController extends Controller
             ->with('success', "Produk {$product->name} disimpan dengan stok awal {$data['initial_stock']}.");
     }
 
-    public function edit(Product $product): Response
+    public function edit(Request $request, Product $product): Response
     {
         $this->authorize('update', $product);
 
         return Inertia::render('Products/Edit', [
+            ...$this->listProps($request),
             'product' => (new ProductResource($product->load(['stock', 'listings'])))->resolve(),
-            'categories' => $this->categories(),
-            'marketplaces' => $this->marketplaces(),
         ]);
     }
 

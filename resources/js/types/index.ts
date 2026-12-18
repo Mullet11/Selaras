@@ -191,3 +191,44 @@ export type UserFormData = {
     password: string;
     password_confirmation: string;
 };
+
+export interface OrderDetailItem {
+    id: number;
+    product_id: number;
+    name: string | null;
+    sku: string | null;
+    qty: number;
+    unit_price: number;
+    subtotal: number;
+    current_qty: number;
+}
+
+/** Detail pesanan (halaman detail dan panel di samping daftar). */
+export interface OrderDetail {
+    id: number;
+    code: string;
+    marketplace: MarketplaceOption;
+    created_by: string | null;
+    created_at: string | null;
+    cancelled_at: string | null;
+    status: OrderStatus;
+    status_label: string;
+    total: number;
+    items: OrderDetailItem[];
+}
+
+export interface OrderMovement {
+    id: number;
+    created_at: string | null;
+    product: string | null;
+    source_label: string;
+    qty_before: number;
+    qty_after: number;
+    delta: number;
+}
+
+export interface OrderDetailProps {
+    order: OrderDetail;
+    movements: OrderMovement[];
+    can: { cancel: boolean; return: boolean };
+}

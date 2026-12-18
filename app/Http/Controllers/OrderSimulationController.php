@@ -65,7 +65,7 @@ class OrderSimulationController extends Controller
             $order = $this->orders->place($marketplace, $items, $request->user(), $request->input('idempotency_key'));
         } catch (OrderRejectedException $e) {
             $message = 'Pesanan ditolak. '.$e->getMessage();
-            $this->pushResult($request, false, $message);
+            $this->pushResult($request, false, $message, $marketplace->code);
 
             return back()->with('error', $message);
         }
@@ -75,7 +75,7 @@ class OrderSimulationController extends Controller
             ->join(', ');
 
         $message = "Pesanan {$order->code} dibuat. Stok {$changes}, ketiga toko sudah diperbarui.";
-        $this->pushResult($request, true, $message);
+        $this->pushResult($request, true, $message, $marketplace->code, $order->code);
 
         return back()->with('success', "Pesanan {$order->code} dibuat.");
     }
@@ -108,10 +108,16 @@ class OrderSimulationController extends Controller
         );
     }
 
-    private function pushResult(Request $request, bool $ok, string $message): void
+    private function pushResult(Request $request, bool $ok, string $message, string $marketplaceCode, ?string $orderCode = null): void
     {
         $results = $request->session()->get('simulation_results', []);
-        array_unshift($results, ['ok' => $ok, 'message' => $message, 'at' => now()->toIso8601String()]);
+        array_unshift($results, [
+            'ok' => $ok,
+            'message' => $message,
+            'at' => now()->toIso8601String(),
+            'marketplace_code' => $marketplaceCode, // untuk avatar toko di "Hasil terakhir"
+            'order_code' => $orderCode,
+        ]);
         $request->session()->put('simulation_results', array_slice($results, 0, self::RESULT_LIMIT));
     }
 }

@@ -2,7 +2,7 @@
 import EmptyState from '@/components/EmptyState.vue';
 import PageHeader from '@/components/PageHeader.vue';
 import StatusBadge from '@/components/StatusBadge.vue';
-import { formatNumber, formatRelative } from '@/composables/useFormat';
+import { formatNumber, formatRelative, formatRupiah } from '@/composables/useFormat';
 import { marketplaceStyle, shortMarketplaceName } from '@/composables/useMarketplace';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { Head, router, usePoll } from '@inertiajs/vue3';
@@ -17,6 +17,7 @@ type StoreListing = {
     product_id: number;
     name: string;
     sku: string;
+    price: number;
     min_stock: number;
     central_qty: number;
     synced_qty: number;
@@ -172,6 +173,7 @@ const changedIds = ref<Set<number>>(new Set());
                             <tr>
                                 <th scope="col" class="px-4 py-3 font-semibold">SKU</th>
                                 <th scope="col" class="px-4 py-3 font-semibold">Nama produk</th>
+                                <th scope="col" class="hidden px-4 py-3 text-right font-semibold md:table-cell">Harga di toko</th>
                                 <th scope="col" class="px-4 py-3 text-right font-semibold">Stok di {{ activeStore ? shortMarketplaceName(activeStore.name) : 'toko' }}</th>
                                 <th scope="col" class="hidden px-4 py-3 text-right font-semibold sm:table-cell">Stok pusat</th>
                                 <th scope="col" class="hidden px-4 py-3 text-right font-semibold lg:table-cell">Sinkron</th>
@@ -187,6 +189,7 @@ const changedIds = ref<Set<number>>(new Set());
                             >
                                 <td class="whitespace-nowrap px-4 py-3.5 text-ink-muted">{{ l.sku }}</td>
                                 <td class="px-4 py-3.5 font-semibold text-ink">{{ l.name }}</td>
+                                <td class="hidden whitespace-nowrap px-4 py-3.5 text-right tabular-nums md:table-cell">{{ formatRupiah(l.price) }}</td>
                                 <td class="px-4 py-3.5 text-right">
                                     <span class="inline-flex items-center gap-1 rounded px-1 tabular-nums" :class="{ 'motion-safe:animate-flash': changedIds.has(l.id) }">
                                         {{ formatNumber(l.synced_qty) }}
