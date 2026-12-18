@@ -15,16 +15,16 @@ function pesananUntukLaporan(): array
 {
     $toko = tokoSimulasi();
     $user = User::factory()->role(Role::Staf)->create();
-    $gula = produkDenganStok(50, attributes: ['name' => 'Gula', 'price' => 17500]);
-    $beras = produkDenganStok(50, attributes: ['name' => 'Beras', 'price' => 74000]);
+    $pashmina = produkDenganStok(50, attributes: ['name' => 'Pashmina Ceruty', 'price' => 17500]);
+    $gamis = produkDenganStok(50, attributes: ['name' => 'Gamis Rayon', 'price' => 74000]);
     $orders = app(OrderService::class);
 
-    $orders->place($toko[0], [['product_id' => $gula->id, 'qty' => 2], ['product_id' => $beras->id, 'qty' => 1]], $user, (string) Str::uuid());
-    $orders->place($toko[1], [['product_id' => $gula->id, 'qty' => 3]], $user, (string) Str::uuid());
-    $batal = $orders->place($toko[2], [['product_id' => $gula->id, 'qty' => 5]], $user, (string) Str::uuid());
+    $orders->place($toko[0], [['product_id' => $pashmina->id, 'qty' => 2], ['product_id' => $gamis->id, 'qty' => 1]], $user, (string) Str::uuid());
+    $orders->place($toko[1], [['product_id' => $pashmina->id, 'qty' => 3]], $user, (string) Str::uuid());
+    $batal = $orders->place($toko[2], [['product_id' => $pashmina->id, 'qty' => 5]], $user, (string) Str::uuid());
     $orders->cancel($batal, $user); // pesanan batal tidak dihitung
 
-    return [$toko, $gula, $beras, $user];
+    return [$toko, $pashmina, $gamis, $user];
 }
 
 test('filter stok Aman hanya menampilkan stok di atas batas minimum', function () {
@@ -43,7 +43,7 @@ test('filter stok Aman hanya menampilkan stok di atas batas minimum', function (
 
 test('daftar produk mengirim toko tempat produk tayang dan daftar toko', function () {
     $toko = tokoSimulasi();
-    produkDenganStok(10, [$toko[0]->id, $toko[2]->id], ['name' => 'Kecap']);
+    produkDenganStok(10, [$toko[0]->id, $toko[2]->id], ['name' => 'Bros Hijab']);
 
     $this->actingAs(User::factory()->role(Role::Staf)->create())
         ->get(route('products.index'))
@@ -54,7 +54,7 @@ test('daftar produk mengirim toko tempat produk tayang dan daftar toko', functio
 });
 
 test('halaman tambah dan ubah produk ikut mengirim daftar produk untuk tampilan panel', function () {
-    $product = produkDenganStok(10, attributes: ['name' => 'Kecap']);
+    $product = produkDenganStok(10, attributes: ['name' => 'Bros Hijab']);
     $owner = User::factory()->role(Role::Owner)->create();
 
     $this->actingAs($owner)->get(route('products.create'))
@@ -105,9 +105,9 @@ test('laporan penjualan: ringkasan seluruh rentang dan tabel per produk dari pes
             ->where('salesSummary', ['revenue' => 2 * 17500 + 74000 + 3 * 17500, 'orders' => 2, 'units' => 6])
             ->where('productSales.headers', ['Produk', 'Shopee', 'Tokopedia', 'TikTok Shop', 'Total terjual', 'Nilai penjualan (Rp)'])
             ->has('productSales.rows', 2)
-            // Urut dari nilai penjualan terbesar: Gula 5 × 17.500 = 87.500 > Beras 74.000
-            ->where('productSales.rows.0', ['Gula', 2, 3, 0, 5, 87500])
-            ->where('productSales.rows.1', ['Beras', 1, 0, 0, 1, 74000]));
+            // Urut dari nilai penjualan terbesar: Pashmina 5 × 17.500 = 87.500 > Gamis 74.000
+            ->where('productSales.rows.0', ['Pashmina Ceruty', 2, 3, 0, 5, 87500])
+            ->where('productSales.rows.1', ['Gamis Rayon', 1, 0, 0, 1, 74000]));
 });
 
 test('laporan selain penjualan tidak mengirim ringkasan dan tabel per produk', function () {
@@ -126,7 +126,7 @@ test('ekspor CSV penjualan per produk', function () {
     expect($response->headers->get('content-disposition'))->toContain('selaras-sales-produk-');
     $csv = $response->streamedContent();
     expect($csv)->toStartWith("\xEF\xBB\xBFProduk;Shopee;Tokopedia;\"TikTok Shop\";\"Total terjual\";\"Nilai penjualan (Rp)\"")
-        ->and($csv)->toContain('Gula;2;3;0;5;87500');
+        ->and($csv)->toContain('"Pashmina Ceruty";2;3;0;5;87500');
 
     // Bawaan tetap per hari × toko
     $default = $this->actingAs(User::factory()->role(Role::Owner)->create())->get(route('reports.export', ['type' => 'sales']));

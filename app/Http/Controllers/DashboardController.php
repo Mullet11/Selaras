@@ -90,11 +90,13 @@ class DashboardController extends Controller
                 ->orderBy('stock.quantity')
                 ->orderBy('products.name')
                 ->limit(6)
-                ->get(['products.id', 'products.sku', 'products.name', 'products.min_stock', 'stock.quantity', 'stock.updated_at'])
+                ->get(['products.id', 'products.sku', 'products.name', 'products.category', 'products.image_path', 'products.min_stock', 'stock.quantity', 'stock.updated_at'])
                 ->map(fn ($p) => [
                     'id' => $p->id,
                     'sku' => $p->sku,
                     'name' => $p->name,
+                    'category' => $p->category,
+                    'image_url' => Product::imageUrlFor($p->image_path),
                     'min_stock' => $p->min_stock,
                     'quantity' => (int) $p->quantity,
                     'updated_at' => null,

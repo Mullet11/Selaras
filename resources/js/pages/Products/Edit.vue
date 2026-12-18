@@ -11,7 +11,7 @@ const props = defineProps<{
     products: Paginated<Product>;
     categories: string[];
     marketplaces: MarketplaceOption[];
-    filters: { q: string; category: string };
+    filters: { q: string; category: string; foto?: string };
     canArchive: boolean;
 }>();
 
@@ -23,10 +23,14 @@ const form = useForm<ProductFormData>({
     price: props.product.price,
     min_stock: props.product.min_stock,
     marketplaces: props.product.listed_marketplace_ids ?? [],
+    image: null,
+    remove_image: false,
+    _method: 'put',
 });
 
 function submit() {
-    form.put(route('products.update', { product: props.product.id }));
+    // File tidak bisa dikirim lewat PUT: kirim POST multipart dengan _method=put (method spoofing Laravel)
+    form.post(route('products.update', { product: props.product.id }), { forceFormData: true });
 }
 </script>
 
@@ -61,6 +65,7 @@ function submit() {
                 :marketplaces="marketplaces"
                 :is-new="false"
                 :current-stock="product.quantity"
+                :current-image-url="product.image_url"
                 @submit="submit"
             />
         </div>

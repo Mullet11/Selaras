@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import PageHeader from '@/components/PageHeader.vue';
+import ProductImage from '@/components/ProductImage.vue';
 import StatusBadge from '@/components/StatusBadge.vue';
 import { Button } from '@/components/ui/button';
 import { formatDateTime, formatNumber, formatRupiah } from '@/composables/useFormat';
@@ -10,7 +11,16 @@ import { Head, useForm, usePage } from '@inertiajs/vue3';
 import { CircleCheck, CircleX, LoaderCircle, Minus, Plus, Trash2, TriangleAlert, Zap } from 'lucide-vue-next';
 import { computed, watch } from 'vue';
 
-type SimProduct = { id: number; name: string; sku: string; price: number; quantity: number; listed_marketplace_ids: number[] };
+type SimProduct = {
+    id: number;
+    name: string;
+    sku: string;
+    category: string;
+    image_url: string | null;
+    price: number;
+    quantity: number;
+    listed_marketplace_ids: number[];
+};
 type SimResult = { ok: boolean; message: string; at: string; marketplace_code?: string; order_code?: string | null };
 type Line = { product_id: number | ''; qty: number };
 type OrderForm = { marketplace_id: number | ''; items: Line[]; idempotency_key: string };
@@ -217,7 +227,14 @@ function submit() {
                             :key="i"
                             class="grid gap-3 border-t border-line px-3 py-3 first:border-t-0 sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:items-center"
                         >
-                            <div class="min-w-0">
+                            <div class="flex min-w-0 items-start gap-3">
+                            <ProductImage
+                                :src="productOf(line)?.image_url ?? null"
+                                :name="productOf(line)?.name ?? 'Belum dipilih'"
+                                :category="productOf(line)?.category ?? null"
+                                size="sm"
+                            />
+                            <div class="min-w-0 flex-1">
                                 <label :for="`item-${i}`" class="sr-only">Produk baris {{ i + 1 }}</label>
                                 <select
                                     :id="`item-${i}`"
@@ -234,6 +251,7 @@ function submit() {
                                     {{ formatRupiah(productOf(line)!.price) }} · Stok live: {{ formatNumber(productOf(line)!.quantity) }}
                                 </p>
                                 <p v-if="itemError(i, 'product_id')" class="mt-1 text-sm text-status-habis-fg">{{ itemError(i, 'product_id') }}</p>
+                            </div>
                             </div>
 
                             <div class="flex items-center gap-2">

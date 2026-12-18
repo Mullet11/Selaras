@@ -49,7 +49,7 @@ test('pesanan mengurangi stok, mencatat movement, dan menyinkronkan 3 toko', fun
 
 test('stok tidak cukup → pesanan ditolak dengan pesan jelas dan tidak ada yang berubah', function () {
     $user = User::factory()->role(Role::Owner)->create();
-    $product = produkDenganStok(1, attributes: ['name' => 'Gula Pasir 1 kg']);
+    $product = produkDenganStok(1, attributes: ['name' => 'Pashmina Ceruty Babydoll']);
     $toko = tokoSimulasi()->first();
 
     $this->actingAs($user)
@@ -59,7 +59,7 @@ test('stok tidak cukup → pesanan ditolak dengan pesan jelas dan tidak ada yang
             'idempotency_key' => (string) Str::uuid(),
         ])
         ->assertRedirect()
-        ->assertSessionHas('error', 'Pesanan ditolak. Stok Gula Pasir 1 kg tinggal 1, diminta 2.');
+        ->assertSessionHas('error', 'Pesanan ditolak. Stok Pashmina Ceruty Babydoll tinggal 1, diminta 2.');
 
     expect(Order::count())->toBe(0)
         ->and($product->stock->fresh()->quantity)->toBe(1)

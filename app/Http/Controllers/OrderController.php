@@ -6,6 +6,7 @@ use App\Enums\OrderStatus;
 use App\Exceptions\OrderRejectedException;
 use App\Models\Marketplace;
 use App\Models\Order;
+use App\Models\Product;
 use App\Models\Stock;
 use App\Models\StockMovement;
 use App\Services\OrderService;
@@ -87,7 +88,7 @@ class OrderController extends Controller
     /** Detail satu pesanan + riwayat stok + hak batal/retur. Dipakai halaman detail dan panel di daftar. */
     private function detail(Request $request, Order $order): array
     {
-        $order->load(['marketplace:id,code,name', 'creator:id,name', 'items.product:id,name,sku']);
+        $order->load(['marketplace:id,code,name', 'creator:id,name', 'items.product:id,name,sku,category,image_path']);
         $current = Stock::whereIn('product_id', $order->items->pluck('product_id'))->pluck('quantity', 'product_id');
 
         $movements = StockMovement::query()
@@ -124,6 +125,8 @@ class OrderController extends Controller
                     'product_id' => $item->product_id,
                     'name' => $item->product?->name,
                     'sku' => $item->product?->sku,
+                    'category' => $item->product?->category,
+                    'image_url' => Product::imageUrlFor($item->product?->image_path),
                     'qty' => $item->qty,
                     'unit_price' => $item->unit_price,
                     'subtotal' => $item->qty * $item->unit_price,

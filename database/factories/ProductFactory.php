@@ -14,7 +14,7 @@ class ProductFactory extends Factory
         return [
             'sku' => 'TST-'.fake()->unique()->numerify('#####'),
             'name' => 'Produk Uji '.fake()->unique()->numberBetween(1, 99999),
-            'category' => 'Sembako',
+            'category' => 'Hijab',
             'price' => fake()->numberBetween(1, 100) * 500,
             'min_stock' => 5,
         ];

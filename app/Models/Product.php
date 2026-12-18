@@ -7,13 +7,20 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\Storage;
 
 class Product extends Model
 {
     /** @use HasFactory<\Database\Factories\ProductFactory> */
     use HasFactory, SoftDeletes;
 
-    /** Stok tidak ada di sini: stok hanya diubah lewat StockService. */
+    /** Disk tempat foto produk disimpan (folder products/). */
+    public const IMAGE_DISK = 'public';
+
+    /**
+     * Stok tidak ada di sini: stok hanya diubah lewat StockService.
+     * image_path juga tidak: hanya diisi controller dari file yang sudah divalidasi.
+     */
     protected $fillable = [
         'sku',
         'name',
@@ -28,6 +35,17 @@ class Product extends Model
             'price' => 'integer',
             'min_stock' => 'integer',
         ];
+    }
+
+    /** URL publik foto produk, atau null bila belum ada foto. Path mentah tidak dikirim ke browser. */
+    public static function imageUrlFor(?string $path): ?string
+    {
+        return $path ? Storage::disk(self::IMAGE_DISK)->url($path) : null;
+    }
+
+    public function imageUrl(): ?string
+    {
+        return self::imageUrlFor($this->image_path);
     }
 
     /** @return HasOne<Stock, $this> */

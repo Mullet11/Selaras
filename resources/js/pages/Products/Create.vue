@@ -10,7 +10,7 @@ const props = defineProps<{
     products: Paginated<Product>;
     categories: string[];
     marketplaces: MarketplaceOption[];
-    filters: { q: string; category: string };
+    filters: { q: string; category: string; foto?: string };
     canArchive: boolean;
 }>();
 
@@ -22,10 +22,12 @@ const form = useForm<ProductFormData>({
     min_stock: 5,
     initial_stock: 0,
     marketplaces: props.marketplaces.map((m) => m.id), // default: tayang di semua toko
+    image: null,
 });
 
 function submit() {
-    form.post(route('products.store'));
+    // multipart agar foto (opsional) ikut terkirim
+    form.post(route('products.store'), { forceFormData: true });
 }
 </script>
 

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import EmptyState from '@/components/EmptyState.vue';
 import PageHeader from '@/components/PageHeader.vue';
+import ProductImage from '@/components/ProductImage.vue';
 import StatusBadge from '@/components/StatusBadge.vue';
 import { formatNumber, formatRelative, formatRupiah } from '@/composables/useFormat';
 import { marketplaceStyle, shortMarketplaceName } from '@/composables/useMarketplace';
@@ -17,6 +18,8 @@ type StoreListing = {
     product_id: number;
     name: string;
     sku: string;
+    category: string;
+    image_url: string | null;
     price: number;
     min_stock: number;
     central_qty: number;
@@ -188,7 +191,12 @@ const changedIds = ref<Set<number>>(new Set());
                                 :class="l.synced_qty !== l.central_qty ? 'bg-sasirangan-50' : ''"
                             >
                                 <td class="whitespace-nowrap px-4 py-3.5 text-ink-muted">{{ l.sku }}</td>
-                                <td class="px-4 py-3.5 font-semibold text-ink">{{ l.name }}</td>
+                                <td class="px-4 py-3.5 font-semibold text-ink">
+                                    <span class="flex items-center gap-3">
+                                        <ProductImage :src="l.image_url" :name="l.name" :category="l.category" size="sm" />
+                                        <span class="min-w-0">{{ l.name }}</span>
+                                    </span>
+                                </td>
                                 <td class="hidden whitespace-nowrap px-4 py-3.5 text-right tabular-nums md:table-cell">{{ formatRupiah(l.price) }}</td>
                                 <td class="px-4 py-3.5 text-right">
                                     <span class="inline-flex items-center gap-1 rounded px-1 tabular-nums" :class="{ 'motion-safe:animate-flash': changedIds.has(l.id) }">

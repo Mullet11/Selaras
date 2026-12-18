@@ -86,6 +86,8 @@ export interface Product {
     category: string;
     price: number;
     min_stock: number;
+    /** URL foto produk; null bila belum ada foto (tampil placeholder). */
+    image_url?: string | null;
     quantity?: number | null;
     listed_marketplace_ids?: number[];
 }
@@ -99,6 +101,12 @@ export type ProductFormData = {
     min_stock: number | string;
     initial_stock?: number | string;
     marketplaces: number[];
+    /** Foto baru (opsional). */
+    image: File | null;
+    /** Hanya saat ubah: hapus foto yang ada. */
+    remove_image?: boolean;
+    /** Spoofing method untuk ubah dengan multipart (PUT tidak bisa membawa file). */
+    _method?: 'put';
 };
 
 export interface Listing {
@@ -114,6 +122,8 @@ export interface StockRow {
     id: number;
     sku: string;
     name: string;
+    category?: string;
+    image_url?: string | null;
     min_stock: number;
     quantity: number;
     updated_at: string | null;
@@ -197,6 +207,8 @@ export interface OrderDetailItem {
     product_id: number;
     name: string | null;
     sku: string | null;
+    category?: string | null;
+    image_url?: string | null;
     qty: number;
     unit_price: number;
     subtotal: number;

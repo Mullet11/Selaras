@@ -9,9 +9,9 @@ use App\Models\User;
 function dataProduk(array $override = []): array
 {
     return array_merge([
-        'sku' => 'MNY-GRG-2L',
-        'name' => 'Minyak Goreng 2 L',
-        'category' => 'Sembako',
+        'sku' => 'PSM-CRT-180',
+        'name' => 'Pashmina Ceruty Babydoll 180x70',
+        'category' => 'Hijab',
         'price' => 38000,
         'min_stock' => 10,
         'initial_stock' => 40,
@@ -23,11 +23,11 @@ test('admin gudang bisa menambah produk dengan stok awal dan listing di tiga tok
     $admin = User::factory()->role(Role::AdminGudang)->create();
 
     $this->actingAs($admin)
-        ->post(route('products.store'), dataProduk(['sku' => 'mny-grg-2l']))
+        ->post(route('products.store'), dataProduk(['sku' => 'psm-crt-180']))
         ->assertRedirect(route('products.index'))
         ->assertSessionHas('success');
 
-    $product = Product::where('sku', 'MNY-GRG-2L')->firstOrFail(); // SKU dijadikan huruf besar
+    $product = Product::where('sku', 'PSM-CRT-180')->firstOrFail(); // SKU dijadikan huruf besar
     expect($product->stock->quantity)->toBe(40)
         ->and($product->listings)->toHaveCount(3)
         ->and($product->listings->every(fn ($l) => $l->is_listed && $l->synced_qty === 40))->toBeTrue();
@@ -44,7 +44,7 @@ test('produk yang tidak dicentang di satu toko tidak tayang di toko itu', functi
 
     $this->actingAs($owner)->post(route('products.store'), dataProduk(['marketplaces' => [$toko[0]->id]]));
 
-    $listings = Product::where('sku', 'MNY-GRG-2L')->firstOrFail()->listings->keyBy('marketplace_id');
+    $listings = Product::where('sku', 'PSM-CRT-180')->firstOrFail()->listings->keyBy('marketplace_id');
     expect($listings[$toko[0]->id]->is_listed)->toBeTrue()
         ->and($listings[$toko[1]->id]->is_listed)->toBeFalse()
         ->and($listings[$toko[2]->id]->is_listed)->toBeFalse();
@@ -60,8 +60,8 @@ test('validasi produk', function (array $override, string $field) {
     expect(Product::count())->toBe(0);
 })->with([
     'SKU terlalu pendek' => [['sku' => 'AB'], 'sku'],
-    'SKU berisi spasi' => [['sku' => 'MNY GRG'], 'sku'],
-    'SKU berisi simbol' => [['sku' => 'MNY_GRG!'], 'sku'],
+    'SKU berisi spasi' => [['sku' => 'PSM CRT'], 'sku'],
+    'SKU berisi simbol' => [['sku' => 'PSM_CRT!'], 'sku'],
     'nama kosong' => [['name' => ''], 'name'],
     'harga negatif' => [['price' => -1], 'price'],
     'harga pecahan' => [['price' => 1000.5], 'price'],
@@ -72,7 +72,7 @@ test('validasi produk', function (array $override, string $field) {
 
 test('SKU harus unik, termasuk terhadap produk yang sudah diarsipkan', function () {
     $owner = User::factory()->role(Role::Owner)->create();
-    $archived = Product::factory()->create(['sku' => 'MNY-GRG-2L']);
+    $archived = Product::factory()->create(['sku' => 'PSM-CRT-180']);
     $archived->delete();
 
     $this->actingAs($owner)
@@ -128,14 +128,14 @@ test('form ubah tidak bisa mengubah stok', function () {
 
 test('daftar produk bisa dicari dan difilter kategori', function () {
     $owner = User::factory()->role(Role::Owner)->create();
-    produkDenganStok(5, attributes: ['name' => 'Gula Pasir 1 kg', 'category' => 'Sembako']);
-    produkDenganStok(5, attributes: ['name' => 'Sabun Mandi', 'category' => 'Kebersihan']);
+    produkDenganStok(5, attributes: ['name' => 'Pashmina Ceruty Babydoll', 'category' => 'Hijab']);
+    produkDenganStok(5, attributes: ['name' => 'Emina Sun Battle SPF30', 'category' => 'Skincare']);
 
     $this->actingAs($owner)
-        ->get(route('products.index', ['q' => 'gula']))
-        ->assertInertia(fn ($page) => $page->component('Products/Index')->has('products.data', 1)->where('products.data.0.name', 'Gula Pasir 1 kg'));
+        ->get(route('products.index', ['q' => 'pashmina']))
+        ->assertInertia(fn ($page) => $page->component('Products/Index')->has('products.data', 1)->where('products.data.0.name', 'Pashmina Ceruty Babydoll'));
 
     $this->actingAs($owner)
-        ->get(route('products.index', ['category' => 'Kebersihan']))
-        ->assertInertia(fn ($page) => $page->has('products.data', 1)->where('products.data.0.name', 'Sabun Mandi'));
+        ->get(route('products.index', ['category' => 'Skincare']))
+        ->assertInertia(fn ($page) => $page->has('products.data', 1)->where('products.data.0.name', 'Emina Sun Battle SPF30'));
 });

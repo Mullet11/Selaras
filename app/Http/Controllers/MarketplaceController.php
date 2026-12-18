@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Marketplace;
 use App\Models\MarketplaceListing;
+use App\Models\Product;
 use Illuminate\Support\Carbon;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -62,6 +63,8 @@ class MarketplaceController extends Controller
                 'marketplace_listings.product_id',
                 'products.name',
                 'products.sku',
+                'products.category',
+                'products.image_path',
                 'products.price',
                 'products.min_stock',
                 'stock.quantity as central_qty',
@@ -74,6 +77,8 @@ class MarketplaceController extends Controller
                 'product_id' => $l->product_id,
                 'name' => $l->name,
                 'sku' => $l->sku,
+                'category' => $l->category,
+                'image_url' => Product::imageUrlFor($l->image_path),
                 // Listing tidak punya harga sendiri: harga di toko = harga produk
                 'price' => (int) $l->price,
                 'min_stock' => $l->min_stock,

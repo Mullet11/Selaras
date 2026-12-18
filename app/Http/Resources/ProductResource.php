@@ -21,6 +21,7 @@ class ProductResource extends JsonResource
             'category' => $this->category,
             'price' => $this->price,
             'min_stock' => $this->min_stock,
+            'image_url' => $this->imageUrl(),
             'quantity' => $this->whenLoaded('stock', fn () => $this->stock?->quantity),
             'listed_marketplace_ids' => $this->whenLoaded(
                 'listings',

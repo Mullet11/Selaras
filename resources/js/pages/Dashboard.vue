@@ -2,6 +2,7 @@
 import MarketplaceChip from '@/components/MarketplaceChip.vue';
 import OrderStatusBadge from '@/components/OrderStatusBadge.vue';
 import PageHeader from '@/components/PageHeader.vue';
+import ProductImage from '@/components/ProductImage.vue';
 import Panel from '@/components/Panel.vue';
 import RestockModal from '@/components/RestockModal.vue';
 import SalesChart from '@/components/SalesChart.vue';
@@ -79,6 +80,7 @@ function openRestock(row: StockRow) {
                         class="relative flex items-center justify-between gap-3 border-t border-line py-3 pl-6 pr-4 first:border-t-0"
                     >
                         <span class="absolute inset-y-0 left-0 w-2" :class="barClass[stockStatus(item.quantity, item.min_stock)]" aria-hidden="true" />
+                        <ProductImage :src="item.image_url" :name="item.name" :category="item.category" size="sm" />
                         <span class="min-w-0 flex-1">
                             <span class="block truncate text-base font-semibold text-ink">{{ item.name }}</span>
                             <span class="block text-sm text-ink-muted">{{ item.sku }} · Min {{ formatNumber(item.min_stock) }}</span>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ProductImage from '@/components/ProductImage.vue';
 import Modal from '@/components/Modal.vue';
 import OrderStatusBadge from '@/components/OrderStatusBadge.vue';
 import { Button } from '@/components/ui/button';
@@ -72,8 +73,11 @@ const finishedLabel = computed(() => (props.order.status === 'cancelled' ? 'Diba
 
         <h3 class="mb-2 mt-4 text-[13px] font-semibold text-ink-muted">Rincian item</h3>
         <ul class="overflow-hidden rounded-md border border-line text-base">
-            <li v-for="item in order.items" :key="item.id" class="flex justify-between gap-3 border-t border-line px-3 py-2.5 first:border-t-0">
-                <span class="min-w-0 text-ink">{{ item.name }} × {{ formatNumber(item.qty) }}</span>
+            <li v-for="item in order.items" :key="item.id" class="flex items-center justify-between gap-3 border-t border-line px-3 py-2.5 first:border-t-0">
+                <span class="flex min-w-0 items-center gap-3 text-ink">
+                    <ProductImage :src="item.image_url" :name="item.name ?? 'Produk'" :category="item.category" size="sm" />
+                    <span class="min-w-0">{{ item.name }} × {{ formatNumber(item.qty) }}</span>
+                </span>
                 <span class="whitespace-nowrap tabular-nums text-ink">{{ formatRupiah(item.subtotal) }}</span>
             </li>
             <li class="flex justify-between gap-3 border-t border-line bg-canvas/50 px-3 py-2.5 font-semibold">

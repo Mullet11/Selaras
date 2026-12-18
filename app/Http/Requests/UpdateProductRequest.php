@@ -31,6 +31,12 @@ class UpdateProductRequest extends FormRequest
             'min_stock' => ['required', 'integer', 'min:0', 'max:10000'],
             'marketplaces' => ['array'],
             'marketplaces.*' => ['integer', Rule::exists('marketplaces', 'id')],
+            // Foto opsional: hanya JPG/PNG/WebP (tanpa SVG/GIF), maks 2 MB dan 4000×4000 px
+            'image' => [
+                'nullable', 'file', 'mimes:jpg,jpeg,png,webp', 'mimetypes:image/jpeg,image/png,image/webp',
+                'max:2048', 'dimensions:max_width=4000,max_height=4000',
+            ],
+            'remove_image' => ['sometimes', 'boolean'],
         ];
     }
 
@@ -38,11 +44,15 @@ class UpdateProductRequest extends FormRequest
     {
         return [
             'sku.regex' => 'SKU hanya boleh huruf besar, angka, dan tanda -, panjang 3–30 karakter.',
+            'image.mimes' => 'Foto harus berformat JPG, PNG, atau WebP.',
+            'image.mimetypes' => 'Foto harus berformat JPG, PNG, atau WebP.',
+            'image.max' => 'Ukuran foto maksimal 2 MB.',
+            'image.dimensions' => 'Ukuran foto maksimal 4000 × 4000 piksel.',
         ];
     }
 
     public function attributes(): array
     {
-        return ['marketplaces' => 'Toko'];
+        return ['marketplaces' => 'Toko', 'image' => 'Foto produk'];
     }
 }

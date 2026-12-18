@@ -18,6 +18,8 @@ class StockRowResource extends JsonResource
             'id' => $this->id,
             'sku' => $this->sku,
             'name' => $this->name,
+            'category' => $this->category,
+            'image_url' => $this->imageUrl(),
             'min_stock' => $this->min_stock,
             'quantity' => $this->stock?->quantity ?? 0,
             'updated_at' => $this->stock?->updated_at?->toIso8601String(),

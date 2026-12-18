@@ -38,6 +38,8 @@ class OrderSimulationController extends Controller
                 'id' => $p->id,
                 'name' => $p->name,
                 'sku' => $p->sku,
+                'category' => $p->category,
+                'image_url' => $p->imageUrl(),
                 'price' => $p->price,
                 'quantity' => $p->stock?->quantity ?? 0,
                 'listed_marketplace_ids' => $p->listings->pluck('marketplace_id')->values(),

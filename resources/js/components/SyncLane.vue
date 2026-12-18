@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ProductImage from '@/components/ProductImage.vue';
 import StatusBadge from '@/components/StatusBadge.vue';
 import { Button } from '@/components/ui/button';
 import { formatNumber, formatRelative } from '@/composables/useFormat';
@@ -80,7 +81,8 @@ watch(
 
         <!-- Nama + SKU (+ angka pusat di HP) -->
         <div class="flex min-w-0 flex-1 items-center justify-between gap-3 lg:pr-4">
-            <div class="min-w-0">
+            <ProductImage :src="row.image_url" :name="row.name" :category="row.category" size="sm" />
+            <div class="min-w-0 flex-1">
                 <button
                     v-if="canManage"
                     type="button"

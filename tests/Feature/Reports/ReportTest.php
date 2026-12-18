@@ -50,5 +50,5 @@ test('ekspor CSV stok: header, BOM, pemisah titik koma, dan aman dari CSV inject
     $csv = $response->streamedContent();
 
     expect($csv)->toStartWith("\xEF\xBB\xBFSKU;Produk;Kategori;Stok")
-        ->and($csv)->toContain('ABC-1;"\'=HYPERLINK(""x"")";Sembako;3;5;Menipis;2000;6000');
+        ->and($csv)->toContain('ABC-1;"\'=HYPERLINK(""x"")";Hijab;3;5;Menipis;2000;6000');
 });
