@@ -69,7 +69,7 @@ function openAdjust(row: StockRow) {
     <AppLayout :breadcrumbs="[{ title: 'Stok Pusat', href: '/stock' }]">
         <PageHeader title="Stok Pusat" subtitle="Jalur sinkronisasi stok gudang ke Shopee, Tokopedia, dan TikTok Shop">
             <template v-if="canManage">
-                <span v-if="!selected" class="text-sm text-ink-muted">Pilih produk di tabel</span>
+                <span v-if="!selected" class="hidden text-sm text-ink-muted xl:inline">Pilih produk di tabel</span>
                 <span v-else class="max-w-[16rem] truncate text-sm font-semibold text-ink" aria-live="polite">{{ selected.name }}</span>
                 <Button variant="outline" size="header" :disabled="!selected" @click="adjustOpen = true">Penyesuaian</Button>
                 <Button size="header" :disabled="!selected" @click="restockOpen = true"><Plus aria-hidden="true" /> Restok</Button>
@@ -77,8 +77,9 @@ function openAdjust(row: StockRow) {
         </PageHeader>
 
         <div class="flex flex-col gap-4 rounded-lg border border-line bg-surface p-4 lg:flex-row lg:items-center lg:justify-between">
-            <SearchInput id="stock-q" v-model="q" label="Cari produk" placeholder="Cari produk atau SKU…" class="lg:w-[344px]" @input="debouncedSearch" />
-            <div class="-mx-4 flex gap-2 overflow-x-auto px-4 lg:mx-0 lg:px-0" role="group" aria-label="Filter status stok">
+            <SearchInput id="stock-q" v-model="q" label="Cari produk" placeholder="Cari produk atau SKU…" class="lg:w-[300px] lg:shrink-0 xl:w-[344px]" @input="debouncedSearch" />
+            <!-- HP: chip digeser ke samping. Desktop: chip turun baris bila sempit, tidak pernah meluber. -->
+            <div class="-mx-4 flex min-w-0 gap-2 overflow-x-auto px-4 lg:mx-0 lg:flex-wrap lg:justify-end lg:overflow-visible lg:px-0" role="group" aria-label="Filter status stok">
                 <button
                     v-for="chip in chips"
                     :key="chip.value"

@@ -9,7 +9,7 @@ import OrderStatusBadge from '@/components/OrderStatusBadge.vue';
 import PageHeader from '@/components/PageHeader.vue';
 import Pagination from '@/components/Pagination.vue';
 import { Button } from '@/components/ui/button';
-import { formatDateTime, formatNumber, formatRupiah } from '@/composables/useFormat';
+import { formatDateTime, formatNumber, formatRupiah, formatShortDateTime } from '@/composables/useFormat';
 import AppLayout from '@/layouts/AppLayout.vue';
 import type { LaravelPaginator, MarketplaceOption, Option, OrderDetailProps, OrderRow, TableColumn } from '@/types';
 import { Head, Link, router } from '@inertiajs/vue3';
@@ -107,14 +107,14 @@ const columns: TableColumn[] = [
             <Button as-child><Link :href="route('simulation.index')">Buka simulasi pesanan</Link></Button>
         </EmptyState>
 
-        <div v-else class="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_25rem]">
+        <div v-else class="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_22.5rem]">
             <div class="min-w-0">
                 <DataTable
                     :columns="columns"
                     :rows="orders.data as unknown as Record<string, unknown>[]"
                     row-key="id"
                     caption="Daftar pesanan. Pilih nomor pesanan untuk melihat rinciannya di panel samping."
-                    :col-class="{ created_at: 'whitespace-nowrap text-ink-muted', total: 'whitespace-nowrap' }"
+                    :col-class="{ code: 'whitespace-nowrap font-semibold', created_at: 'whitespace-nowrap text-ink-muted', total: 'whitespace-nowrap' }"
                     :selected-key="selected?.order.id"
                     clickable
                     @row-click="(row) => select(row.id as number)"
@@ -136,7 +136,10 @@ const columns: TableColumn[] = [
                             :show-name="false"
                         />
                     </template>
-                    <template #cell-created_at="{ row }">{{ formatDateTime(row.created_at as string) }}</template>
+                    <!-- Tanggal ringkas agar tabel muat di samping panel detail; lengkapnya di tooltip -->
+                    <template #cell-created_at="{ row }">
+                        <span :title="formatDateTime(row.created_at as string)">{{ formatShortDateTime(row.created_at as string) }}</span>
+                    </template>
                     <template #cell-item_qty="{ row }">{{ formatNumber(row.item_qty as number) }}</template>
                     <template #cell-total="{ row }">{{ formatRupiah(row.total as number) }}</template>
                     <template #cell-status="{ row }">

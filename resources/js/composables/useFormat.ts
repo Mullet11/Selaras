@@ -16,7 +16,17 @@ export function formatDateTime(iso: string | null): string {
     return iso ? dateTimeFormatter.format(new Date(iso)) : '—';
 }
 
-/** Waktu relatif singkat: "3 dtk lalu", "5 mnt lalu", "2 jam lalu". */
+const shortDayFormatter = new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short' });
+const timeFormatter = new Intl.DateTimeFormat('id-ID', { hour: '2-digit', minute: '2-digit' });
+
+/** Tanggal + jam tanpa tahun, untuk kolom sempit: "15 Des, 17.47". */
+export function formatShortDateTime(iso: string | null): string {
+    if (!iso) return '—';
+    const d = new Date(iso);
+    return `${shortDayFormatter.format(d)}, ${timeFormatter.format(d)}`;
+}
+
+/** Waktu relatif singkat: "3 dtk lalu", "5 mnt lalu", "2 jam lalu"; lebih dari sehari: "15 Des, 17.47". */
 export function formatRelative(iso: string | null, now: number = Date.now()): string {
     if (!iso) return 'belum pernah';
     const seconds = Math.max(0, Math.round((now - new Date(iso).getTime()) / 1000));
@@ -25,7 +35,7 @@ export function formatRelative(iso: string | null, now: number = Date.now()): st
     if (minutes < 60) return `${minutes} mnt lalu`;
     const hours = Math.round(minutes / 60);
     if (hours < 24) return `${hours} jam lalu`;
-    return formatDateTime(iso);
+    return formatShortDateTime(iso);
 }
 
 const dateFormatter = new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short' });

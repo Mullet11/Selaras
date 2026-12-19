@@ -18,10 +18,10 @@ withDefaults(defineProps<Props>(), {
 <template>
     <AppShell variant="sidebar">
         <AppSidebar />
-        <AppContent variant="sidebar" class="bg-canvas text-ink">
+        <AppContent variant="sidebar" class="min-w-0 bg-canvas text-ink">
             <!-- Topbar hanya di bawah lg (HP/tablet). Desktop: judul halaman ada di area konten (Figma). -->
             <AppSidebarHeader :breadcrumbs="breadcrumbs" class="lg:hidden" />
-            <div class="mx-auto flex w-full max-w-[1280px] flex-1 flex-col gap-6 p-4 lg:p-6">
+            <div class="mx-auto flex w-full min-w-0 max-w-[1280px] flex-1 flex-col gap-6 p-4 lg:p-6">
                 <slot />
             </div>
         </AppContent>
