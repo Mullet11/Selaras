@@ -15,6 +15,9 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
+        // Versi online berada di balik proxy HTTPS; tanpa ini tautan dibuat dengan http://
+        $middleware->trustProxies(at: '*');
+
         // Header keamanan untuk semua respons
         $middleware->append(SecurityHeaders::class);
 

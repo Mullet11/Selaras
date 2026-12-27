@@ -1,0 +1,17 @@
+.git
+.github
+.env
+.env.*
+node_modules
+vendor
+public/build
+public/hot
+public/storage
+bootstrap/cache/*.php
+storage/logs/*
+storage/app/race-tests
+storage/framework/cache/data/*
+storage/framework/sessions/*
+storage/framework/views/*
+tests
+planning-AI.md
