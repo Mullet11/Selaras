@@ -2,9 +2,8 @@
 
 use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\DashboardController;
-use App\Http\Controllers\MarketplaceController;
+use App\Http\Controllers\Integrations\ShopifyController;
 use App\Http\Controllers\OrderController;
-use App\Http\Controllers\OrderSimulationController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\StockController;
@@ -26,22 +25,21 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::post('/stock/{product}/restock', [StockController::class, 'restock'])->name('stock.restock');
     Route::post('/stock/{product}/adjust', [StockController::class, 'adjust'])->name('stock.adjust');
 
-    // Marketplace (dipolling tiap 5 detik, jadi dibatasi 60 request/menit)
-    Route::get('/marketplaces', [MarketplaceController::class, 'index'])
-        ->middleware('throttle:60,1')->name('marketplaces.index');
+    // Integrasi Shopify. Halaman dipolling tiap 5 detik; aksi yang memanggil API Shopify dibatasi lebih ketat.
+    Route::get('/integrations/shopify', [ShopifyController::class, 'index'])
+        ->middleware('throttle:60,1')->name('shopify.index');
+    Route::middleware('throttle:20,1')->prefix('/integrations/shopify')->name('shopify.')->group(function () {
+        Route::post('/connect', [ShopifyController::class, 'connect'])->name('connect');
+        Route::post('/run', [ShopifyController::class, 'run'])->name('run');
+        Route::post('/listings', [ShopifyController::class, 'link'])->name('link');
+        Route::post('/export', [ShopifyController::class, 'export'])->name('export');
+        Route::delete('/listings/{listing}', [ShopifyController::class, 'unlink'])->name('unlink');
+        Route::post('/listings/{listing}/resolve', [ShopifyController::class, 'resolve'])->name('resolve');
+    });
 
-    // Simulasi pesanan
-    Route::get('/simulation', [OrderSimulationController::class, 'index'])->name('simulation.index');
-    Route::post('/simulation/orders', [OrderSimulationController::class, 'store'])->name('simulation.store');
-
-    Route::post('/simulation/oversell-test', [OrderSimulationController::class, 'oversellTest'])
-        ->middleware('throttle:5,1')->name('simulation.oversell');
-
-    // Pesanan
+    // Pesanan dari Shopify (hanya baca)
     Route::get('/orders', [OrderController::class, 'index'])->name('orders.index');
     Route::get('/orders/{order}', [OrderController::class, 'show'])->name('orders.show');
-    Route::post('/orders/{order}/cancel', [OrderController::class, 'cancel'])->name('orders.cancel');
-    Route::post('/orders/{order}/return', [OrderController::class, 'return'])->name('orders.return');
 
     // Audit log: hanya baca, tidak ada route ubah/hapus
     Route::get('/audit-log', [AuditLogController::class, 'index'])->name('audit.index');

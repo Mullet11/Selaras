@@ -22,7 +22,6 @@ const form = useForm<ProductFormData>({
     category: props.product.category,
     price: props.product.price,
     min_stock: props.product.min_stock,
-    marketplaces: props.product.listed_marketplace_ids ?? [],
     image: null,
     remove_image: false,
     _method: 'put',
@@ -62,7 +61,6 @@ function submit() {
                 title="Ubah produk"
                 :form="form"
                 :categories="categories"
-                :marketplaces="marketplaces"
                 :is-new="false"
                 :current-stock="product.quantity"
                 :current-image-url="product.image_url"

@@ -8,7 +8,7 @@ import SearchInput from '@/components/SearchInput.vue';
 import SyncLane from '@/components/SyncLane.vue';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/AppLayout.vue';
-import type { MarketplaceOption, Paginated, SharedData, StockRow } from '@/types';
+import type { Paginated, SharedData, StockRow } from '@/types';
 import { Head, router, usePage } from '@inertiajs/vue3';
 import { useDebounceFn } from '@vueuse/core';
 import { Plus } from 'lucide-vue-next';
@@ -16,7 +16,6 @@ import { computed, ref } from 'vue';
 
 const props = defineProps<{
     rows: Paginated<StockRow>;
-    marketplaces: MarketplaceOption[];
     filters: { q: string; status: string };
     adjustReasons: string[];
 }>();
@@ -67,7 +66,7 @@ function openAdjust(row: StockRow) {
     <Head title="Stok Pusat" />
 
     <AppLayout :breadcrumbs="[{ title: 'Stok Pusat', href: '/stock' }]">
-        <PageHeader title="Stok Pusat" subtitle="Jalur sinkronisasi stok gudang ke Shopee, Tokopedia, dan TikTok Shop">
+        <PageHeader title="Stok Pusat" subtitle="Stok gudang dibandingkan dengan stok yang terbaca di Shopify">
             <template v-if="canManage">
                 <span v-if="!selected" class="hidden text-sm text-ink-muted xl:inline">Pilih produk di tabel</span>
                 <span v-else class="max-w-[16rem] truncate text-sm font-semibold text-ink" aria-live="polite">{{ selected.name }}</span>
@@ -104,7 +103,6 @@ function openAdjust(row: StockRow) {
                     v-for="row in rows.data"
                     :key="row.id"
                     :row="row"
-                    :marketplaces="marketplaces"
                     :can-manage="canManage"
                     :selected="row.id === selectedId"
                     @select="select"

@@ -6,7 +6,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * Satu baris Jalur Sinkron: stok pusat + stok di tiap toko.
+ * Satu baris Jalur Sinkron: stok pusat + stok hasil baca dari toko.
  *
  * @mixin \App\Models\Product
  */

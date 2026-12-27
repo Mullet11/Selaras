@@ -2,13 +2,13 @@
 import ConfirmButton from '@/components/ConfirmButton.vue';
 import DataTable from '@/components/DataTable.vue';
 import EmptyState from '@/components/EmptyState.vue';
+import MarketplaceChip from '@/components/MarketplaceChip.vue';
 import Pagination from '@/components/Pagination.vue';
 import ProductImage from '@/components/ProductImage.vue';
 import SearchInput from '@/components/SearchInput.vue';
 import StockBadge from '@/components/StockBadge.vue';
 import { Button } from '@/components/ui/button';
 import { formatNumber, formatRupiah } from '@/composables/useFormat';
-import { marketplaceStyle, shortMarketplaceName } from '@/composables/useMarketplace';
 import type { MarketplaceOption, Paginated, Product, SharedData, TableColumn } from '@/types';
 import { Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { useDebounceFn } from '@vueuse/core';
@@ -69,13 +69,13 @@ const columns = computed<TableColumn[]>(() => [
     { key: 'price', label: 'Harga', align: 'right' },
     { key: 'quantity', label: 'Stok', align: 'right' },
     { key: 'min_stock', label: 'Batas min.', align: 'right' },
-    { key: 'listed', label: 'Tayang di' },
+    { key: 'linked', label: 'Terhubung ke' },
     ...(canManage.value ? [{ key: 'actions', label: 'Aksi', align: 'right' as const }] : []),
 ]);
 
-// Toko tempat produk tayang (urut sesuai daftar toko)
-function listedStores(product: Product): MarketplaceOption[] {
-    const ids = product.listed_marketplace_ids ?? [];
+// Toko yang stoknya disinkronkan untuk produk ini
+function linkedStores(product: Product): MarketplaceOption[] {
+    const ids = product.linked_marketplace_ids ?? [];
     return props.marketplaces.filter((m) => ids.includes(m.id));
 }
 
@@ -166,20 +166,11 @@ function archive(product: Product, done: () => void) {
                     <StockBadge :quantity="(row.quantity as number) ?? 0" :min-stock="row.min_stock as number" show-qty />
                 </template>
                 <template #cell-min_stock="{ row }">{{ formatNumber(row.min_stock as number) }}</template>
-                <template #cell-listed="{ row }">
-                    <span v-if="listedStores(row as unknown as Product).length" class="inline-flex gap-1">
-                        <span
-                            v-for="m in listedStores(row as unknown as Product)"
-                            :key="m.id"
-                            class="inline-flex size-6 items-center justify-center rounded-full text-xs font-semibold text-white"
-                            :class="marketplaceStyle(m.code).bg"
-                            role="img"
-                            :aria-label="shortMarketplaceName(m.name)"
-                            :title="shortMarketplaceName(m.name)"
-                            >{{ marketplaceStyle(m.code).initial }}</span
-                        >
+                <template #cell-linked="{ row }">
+                    <span v-if="linkedStores(row as unknown as Product).length" class="inline-flex gap-1">
+                        <MarketplaceChip v-for="m in linkedStores(row as unknown as Product)" :key="m.id" :code="m.code" :name="m.name" :show-name="false" />
                     </span>
-                    <span v-else class="text-sm text-ink-muted">Tidak tayang</span>
+                    <span v-else class="text-sm text-ink-muted">Belum</span>
                 </template>
                 <template #cell-actions="{ row }">
                     <span class="inline-flex flex-col items-end gap-1">
@@ -192,7 +183,7 @@ function archive(product: Product, done: () => void) {
                             variant="text-muted"
                             size="inline"
                             :title="`Arsipkan ${row.name}?`"
-                            description="Produk tidak tampil lagi di daftar dan tidak bisa dipesan. Riwayat stok dan pesanannya tetap tersimpan."
+                            description="Produk tidak tampil lagi di daftar aktif. Riwayat stok dan pesanannya tetap tersimpan."
                             confirm-label="Arsipkan produk"
                             :processing="archiveForm.processing"
                             @confirm="(done) => archive(row as unknown as Product, done)"

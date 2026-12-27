@@ -4,7 +4,7 @@ import NavUser from '@/components/NavUser.vue';
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader } from '@/components/ui/sidebar';
 import { type NavItem, type SharedData } from '@/types';
 import { Link, usePage } from '@inertiajs/vue3';
-import { Archive, ArrowLeftRight, BarChart3, BookOpen, LayoutGrid, ReceiptText, ScanBarcode, Store, Users } from 'lucide-vue-next';
+import { Archive, ArrowLeftRight, BarChart3, BookOpen, LayoutGrid, Link2, ReceiptText, Users } from 'lucide-vue-next';
 import { computed } from 'vue';
 
 const page = usePage<SharedData>();
@@ -20,8 +20,7 @@ const mainNavItems = computed<NavItem[]>(() => {
         { title: 'Dasbor', href: '/', icon: LayoutGrid, show: true },
         { title: 'Produk', href: '/products', icon: Archive, show: true },
         { title: 'Stok Pusat', href: '/stock', icon: ArrowLeftRight, show: true },
-        { title: 'Marketplace', href: '/marketplaces', icon: Store, show: true },
-        { title: 'Simulasi Pesanan', href: '/simulation', icon: ScanBarcode, show: true },
+        { title: 'Integrasi Shopify', href: '/integrations/shopify', icon: Link2, show: true },
         { title: 'Pesanan', href: '/orders', icon: ReceiptText, show: true },
         { title: 'Audit Log', href: '/audit-log', icon: BookOpen, show: !!can?.viewAudit },
         { title: 'Pengguna', href: '/users', icon: Users, show: !!can?.manageUsers },

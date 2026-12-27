@@ -5,7 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-/** Salinan stok pusat di satu toko simulasi. */
+/** Pasangan satu produk SELARAS dengan satu varian di Shopify. synced_qty = angka terakhir yang dibaca dari Shopify. */
 class MarketplaceListing extends Model
 {
     public $timestamps = false;
@@ -14,7 +14,6 @@ class MarketplaceListing extends Model
         'product_id',
         'marketplace_id',
         'synced_qty',
-        'is_listed',
         'synced_at',
     ];
 
@@ -22,8 +21,13 @@ class MarketplaceListing extends Model
     {
         return [
             'synced_qty' => 'integer',
-            'is_listed' => 'boolean',
             'synced_at' => 'datetime',
+            'confirmed_qty' => 'integer',
+            'confirmed_movement_id' => 'integer',
+            'confirmed_at' => 'datetime',
+            'mismatch_since' => 'datetime',
+            'linked_at' => 'datetime',
+            'details_pending' => 'boolean',
         ];
     }
 

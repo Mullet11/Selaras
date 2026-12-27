@@ -3,8 +3,7 @@ import FormField from '@/components/FormField.vue';
 import ProductImage from '@/components/ProductImage.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { shortMarketplaceName } from '@/composables/useMarketplace';
-import type { MarketplaceOption, ProductFormData } from '@/types';
+import type { ProductFormData } from '@/types';
 import type { InertiaForm } from '@inertiajs/vue3';
 import { Link } from '@inertiajs/vue3';
 import { ImagePlus, LoaderCircle, Trash2, X } from 'lucide-vue-next';
@@ -12,7 +11,7 @@ import { computed, onBeforeUnmount, ref } from 'vue';
 
 /**
  * Form produk untuk halaman Tambah dan Ubah (design.md §8.3), bergaya panel samping Figma:
- * judul 20px + tombol tutup, Harga & Batas minimum berdampingan, centang toko, kotak info stok.
+ * judul 20px + tombol tutup, Harga & Batas minimum berdampingan, kotak info stok.
  * `initial_stock` hanya ada saat produk baru; setelah itu stok diubah lewat Stok Pusat.
  */
 
@@ -20,7 +19,6 @@ const props = defineProps<{
     title: string;
     form: InertiaForm<ProductFormData>;
     categories: string[];
-    marketplaces: MarketplaceOption[];
     isNew: boolean;
     currentStock?: number | null;
     /** Foto yang sudah tersimpan (hanya saat ubah). */
@@ -167,17 +165,6 @@ onBeforeUnmount(() => setPreview(null));
         >
             <Input id="initial_stock" v-model="form.initial_stock" type="number" min="0" step="1" inputmode="numeric" class="sm:w-40" :aria-describedby="describedBy" :aria-invalid="invalid" />
         </FormField>
-
-        <fieldset>
-            <legend class="mb-2 text-[13px] font-semibold text-ink">Tayang di marketplace</legend>
-            <div class="flex flex-col gap-1">
-                <label v-for="m in marketplaces" :key="m.id" class="inline-flex min-h-8 items-center gap-2 text-base text-ink">
-                    <input v-model="form.marketplaces" type="checkbox" :value="m.id" class="size-[18px] rounded border-line-strong accent-daun-700" />
-                    {{ shortMarketplaceName(m.name) }}
-                </label>
-            </div>
-            <p v-if="form.errors.marketplaces" class="mt-1 text-sm font-medium text-status-habis-fg">{{ form.errors.marketplaces }}</p>
-        </fieldset>
 
         <p class="rounded-md bg-daun-50 px-3 py-3 text-sm text-daun-700">
             <template v-if="!isNew">Stok sekarang: <strong class="tabular-nums">{{ currentStock ?? 0 }}</strong>. </template>

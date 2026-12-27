@@ -41,7 +41,7 @@ const submit = () => {
                 </span>
                 <h1 class="text-[25px] font-bold leading-8 text-daun-700">SELARAS</h1>
             </div>
-            <p class="mt-1 text-base text-ink-muted">Stok selaras di semua toko</p>
+            <p class="mt-1 text-base text-ink-muted">Stok gudang dan toko online selalu selaras</p>
 
             <div v-if="status" role="status" class="mt-6 rounded-md border border-status-aman-bar/40 bg-status-aman-bg px-3 py-2.5 text-sm text-status-aman-fg">
                 {{ status }}
@@ -118,7 +118,7 @@ const submit = () => {
 
             <footer class="mt-6 flex items-center justify-between border-t border-line pt-4 text-sm text-ink-muted">
                 <span>UMKM Toko Kirana</span>
-                <span>3 toko terhubung</span>
+                <span>Terhubung ke Shopify</span>
             </footer>
         </main>
     </div>

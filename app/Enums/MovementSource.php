@@ -10,7 +10,6 @@ enum MovementSource: string
     case Adjustment = 'adjustment';
     case Order = 'order';
     case Cancel = 'cancel';
-    case Return = 'return';
 
     public function label(): string
     {
@@ -20,7 +19,6 @@ enum MovementSource: string
             self::Adjustment => 'Penyesuaian',
             self::Order => 'Pesanan',
             self::Cancel => 'Batal pesanan',
-            self::Return => 'Retur',
         };
     }
 }

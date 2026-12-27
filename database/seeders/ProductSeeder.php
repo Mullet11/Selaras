@@ -4,7 +4,6 @@ namespace Database\Seeders;
 
 use App\Enums\MovementSource;
 use App\Enums\Role;
-use App\Models\Marketplace;
 use App\Models\Product;
 use App\Models\StockMovement;
 use App\Models\User;
@@ -15,7 +14,7 @@ class ProductSeeder extends Seeder
 {
     /**
      * 50 produk dummy Toko Kirana (fashion muslim + kosmetik) dari database/seeders/data/products.php,
-     * lengkap dengan stok, listing di 3 toko simulasi, dan satu baris audit 'initial' per produk.
+     * lengkap dengan stok dan satu baris audit 'initial' per produk.
      *
      * Catatan: seeder menulis stok langsung (bukan lewat StockService) karena ini data awal,
      * tetapi tetap mencatat stock_movements agar audit log lengkap sejak awal.
@@ -23,9 +22,8 @@ class ProductSeeder extends Seeder
     public function run(): void
     {
         $owner = User::where('role', Role::Owner)->firstOrFail();
-        $marketplaces = Marketplace::all();
 
-        DB::transaction(function () use ($owner, $marketplaces) {
+        DB::transaction(function () use ($owner) {
             foreach ($this->products() as [$sku, $name, $category, $price, $quantity, $minStock]) {
                 $product = Product::create([
                     'sku' => $sku,
@@ -36,15 +34,6 @@ class ProductSeeder extends Seeder
                 ]);
 
                 $product->stock()->create(['quantity' => $quantity]);
-
-                foreach ($marketplaces as $marketplace) {
-                    $product->listings()->create([
-                        'marketplace_id' => $marketplace->id,
-                        'synced_qty' => $quantity,
-                        'is_listed' => true,
-                        'synced_at' => now(),
-                    ]);
-                }
 
                 StockMovement::create([
                     'product_id' => $product->id,

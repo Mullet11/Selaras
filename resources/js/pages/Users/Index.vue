@@ -81,6 +81,7 @@ function toggle(user: ManagedUser, done?: () => void) {
                         <ConfirmButton
                             v-if="row.is_active"
                             label="Nonaktifkan"
+                            :aria-label="`Nonaktifkan ${row.name}`"
                             variant="text-danger"
                             size="inline"
                             :title="`Nonaktifkan ${row.name}?`"
@@ -89,7 +90,7 @@ function toggle(user: ManagedUser, done?: () => void) {
                             :processing="processingId === row.id"
                             @confirm="(done) => toggle(row as unknown as ManagedUser, done)"
                         />
-                        <Button v-else variant="text" size="inline" :disabled="processingId === row.id" @click="toggle(row as unknown as ManagedUser)">Aktifkan</Button>
+                        <Button v-else variant="text" size="inline" :aria-label="`Aktifkan ${row.name}`" :disabled="processingId === row.id" @click="toggle(row as unknown as ManagedUser)">Aktifkan</Button>
                     </template>
                 </span>
             </template>

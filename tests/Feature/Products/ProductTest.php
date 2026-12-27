@@ -15,11 +15,10 @@ function dataProduk(array $override = []): array
         'price' => 38000,
         'min_stock' => 10,
         'initial_stock' => 40,
-        'marketplaces' => tokoSimulasi()->pluck('id')->all(),
     ], $override);
 }
 
-test('admin gudang bisa menambah produk dengan stok awal dan listing di tiga toko', function () {
+test('admin gudang bisa menambah produk dengan stok awal', function () {
     $admin = User::factory()->role(Role::AdminGudang)->create();
 
     $this->actingAs($admin)
@@ -29,8 +28,7 @@ test('admin gudang bisa menambah produk dengan stok awal dan listing di tiga tok
 
     $product = Product::where('sku', 'PSM-CRT-180')->firstOrFail(); // SKU dijadikan huruf besar
     expect($product->stock->quantity)->toBe(40)
-        ->and($product->listings)->toHaveCount(3)
-        ->and($product->listings->every(fn ($l) => $l->is_listed && $l->synced_qty === 40))->toBeTrue();
+        ->and($product->listings)->toHaveCount(0); // terhubung ke Shopify hanya lewat halaman Integrasi
 
     $movement = StockMovement::where('product_id', $product->id)->sole();
     expect($movement->source)->toBe(MovementSource::Initial)
@@ -38,16 +36,15 @@ test('admin gudang bisa menambah produk dengan stok awal dan listing di tiga tok
         ->and($movement->user_id)->toBe($admin->id);
 });
 
-test('produk yang tidak dicentang di satu toko tidak tayang di toko itu', function () {
-    $toko = tokoSimulasi();
-    $owner = User::factory()->role(Role::Owner)->create();
+test('produk yang masih terhubung ke Shopify tidak bisa diarsipkan', function () {
+    $product = produkDenganStok(10);
+    hubungkanKeShopify($product);
 
-    $this->actingAs($owner)->post(route('products.store'), dataProduk(['marketplaces' => [$toko[0]->id]]));
+    $this->actingAs(User::factory()->role(Role::Owner)->create())
+        ->delete(route('products.destroy', $product))
+        ->assertSessionHas('error');
 
-    $listings = Product::where('sku', 'PSM-CRT-180')->firstOrFail()->listings->keyBy('marketplace_id');
-    expect($listings[$toko[0]->id]->is_listed)->toBeTrue()
-        ->and($listings[$toko[1]->id]->is_listed)->toBeFalse()
-        ->and($listings[$toko[2]->id]->is_listed)->toBeFalse();
+    expect(Product::find($product->id))->not->toBeNull();
 });
 
 test('validasi produk', function (array $override, string $field) {
@@ -67,7 +64,6 @@ test('validasi produk', function (array $override, string $field) {
     'harga pecahan' => [['price' => 1000.5], 'price'],
     'stok minimum negatif' => [['min_stock' => -1], 'min_stock'],
     'stok awal negatif' => [['initial_stock' => -5], 'initial_stock'],
-    'toko tidak dikenal' => [['marketplaces' => [9999]], 'marketplaces.0'],
 ]);
 
 test('SKU harus unik, termasuk terhadap produk yang sudah diarsipkan', function () {
@@ -128,8 +124,8 @@ test('form ubah tidak bisa mengubah stok', function () {
 
 test('daftar produk bisa dicari dan difilter kategori', function () {
     $owner = User::factory()->role(Role::Owner)->create();
-    produkDenganStok(5, attributes: ['name' => 'Pashmina Ceruty Babydoll', 'category' => 'Hijab']);
-    produkDenganStok(5, attributes: ['name' => 'Emina Sun Battle SPF30', 'category' => 'Skincare']);
+    produkDenganStok(5, ['name' => 'Pashmina Ceruty Babydoll', 'category' => 'Hijab']);
+    produkDenganStok(5, ['name' => 'Emina Sun Battle SPF30', 'category' => 'Skincare']);
 
     $this->actingAs($owner)
         ->get(route('products.index', ['q' => 'pashmina']))

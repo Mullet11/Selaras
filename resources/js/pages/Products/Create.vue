@@ -6,7 +6,7 @@ import AppLayout from '@/layouts/AppLayout.vue';
 import type { MarketplaceOption, Paginated, Product, ProductFormData } from '@/types';
 import { Head, useForm } from '@inertiajs/vue3';
 
-const props = defineProps<{
+defineProps<{
     products: Paginated<Product>;
     categories: string[];
     marketplaces: MarketplaceOption[];
@@ -21,7 +21,6 @@ const form = useForm<ProductFormData>({
     price: '',
     min_stock: 5,
     initial_stock: 0,
-    marketplaces: props.marketplaces.map((m) => m.id), // default: tayang di semua toko
     image: null,
 });
 
@@ -53,7 +52,7 @@ function submit() {
                 :can-archive="canArchive"
                 compact
             />
-            <ProductForm class="order-1 xl:sticky xl:top-6 xl:order-2" title="Tambah produk" :form="form" :categories="categories" :marketplaces="marketplaces" is-new @submit="submit" />
+            <ProductForm class="order-1 xl:sticky xl:top-6 xl:order-2" title="Tambah produk" :form="form" :categories="categories" is-new @submit="submit" />
         </div>
     </AppLayout>
 </template>

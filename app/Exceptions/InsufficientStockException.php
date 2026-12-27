@@ -2,8 +2,10 @@
 
 namespace App\Exceptions;
 
-/** Stok tidak cukup untuk pesanan atau pengurangan stok (anti-oversell). */
-class InsufficientStockException extends OrderRejectedException
+use RuntimeException;
+
+/** Stok tidak cukup untuk pesanan atau pengurangan stok (anti-oversell). Pesannya aman ditampilkan ke pengguna. */
+class InsufficientStockException extends RuntimeException
 {
     public function __construct(
         public readonly string $productName,

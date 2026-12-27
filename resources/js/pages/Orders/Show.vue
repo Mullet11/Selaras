@@ -10,7 +10,6 @@ import { ArrowLeft } from 'lucide-vue-next';
 defineProps<{
     order: OrderDetail;
     movements: OrderMovement[];
-    can: { cancel: boolean; return: boolean };
 }>();
 </script>
 
@@ -63,7 +62,7 @@ defineProps<{
                 </div>
             </section>
 
-            <OrderDetailPanel :order="order" :movements="movements" :can="can" />
+            <OrderDetailPanel :order="order" :movements="movements" />
         </div>
     </AppLayout>
 </template>

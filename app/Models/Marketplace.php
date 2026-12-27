@@ -5,7 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-/** Toko marketplace simulasi (tidak terhubung ke API asli). */
+/** Kanal penjualan yang terhubung. Saat ini hanya Shopify; barisnya dibuat ShopifyConnector saat toko dihubungkan. */
 class Marketplace extends Model
 {
     public $timestamps = false;

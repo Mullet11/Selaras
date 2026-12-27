@@ -38,15 +38,15 @@ test('flag izin di props mengikuti peran', function (Role $role, array $flags) {
         ->assertInertia(fn (Assert $page) => $page->where('auth.can', $flags)->etc());
 })->with([
     'owner' => [Role::Owner, [
-        'manageProducts' => true, 'manageStock' => true, 'cancelOrders' => true,
-        'viewAudit' => true, 'manageUsers' => true, 'viewReports' => true, 'oversellTest' => true,
+        'manageProducts' => true, 'manageStock' => true,
+        'viewAudit' => true, 'manageUsers' => true, 'viewReports' => true,
     ]],
     'admin gudang' => [Role::AdminGudang, [
-        'manageProducts' => true, 'manageStock' => true, 'cancelOrders' => true,
-        'viewAudit' => false, 'manageUsers' => false, 'viewReports' => true, 'oversellTest' => false,
+        'manageProducts' => true, 'manageStock' => true,
+        'viewAudit' => false, 'manageUsers' => false, 'viewReports' => true,
     ]],
     'staf' => [Role::Staf, [
-        'manageProducts' => false, 'manageStock' => false, 'cancelOrders' => false,
-        'viewAudit' => false, 'manageUsers' => false, 'viewReports' => false, 'oversellTest' => false,
+        'manageProducts' => false, 'manageStock' => false,
+        'viewAudit' => false, 'manageUsers' => false, 'viewReports' => false,
     ]],
 ]);

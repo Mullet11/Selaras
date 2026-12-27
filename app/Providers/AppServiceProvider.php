@@ -18,7 +18,8 @@ class AppServiceProvider extends ServiceProvider
     {
         // Policy per model ditemukan otomatis (App\Policies\<Model>Policy).
         // Gate di bawah untuk fitur yang tidak terikat satu model (tech.md §7).
-        Gate::define('oversell-test', fn (User $user) => $user->hasRole(Role::Owner));
+        Gate::define('manage-integration', fn (User $user) => $user->hasRole(Role::Owner));
+        Gate::define('sync-integration', fn (User $user) => $user->hasRole(Role::Owner, Role::AdminGudang));
         Gate::define('view-reports', fn (User $user) => $user->hasRole(Role::Owner, Role::AdminGudang));
     }
 }

@@ -18,9 +18,10 @@ class UserPolicy
         return $user->hasRole(Role::Owner);
     }
 
+    /** Akun internal (sinkronisasi Shopify) tidak bisa diubah atau diaktifkan lewat aplikasi. */
     public function update(User $user, User $target): bool
     {
-        return $user->hasRole(Role::Owner);
+        return $user->hasRole(Role::Owner) && ! $target->is_system;
     }
 
     /** Owner tidak boleh mengubah perannya sendiri, agar sistem tidak kehilangan Owner. */

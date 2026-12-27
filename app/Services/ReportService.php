@@ -23,7 +23,7 @@ class ReportService
     /** @return array<string, string> jenis => label, sesuai peran */
     public function typesFor(User $user): array
     {
-        $types = ['sales' => 'Penjualan per marketplace', 'stock' => 'Stok saat ini'];
+        $types = ['sales' => 'Penjualan', 'stock' => 'Stok saat ini'];
 
         if ($user->hasRole(Role::Owner)) {
             $types = ['sales' => $types['sales'], 'movements' => 'Pergerakan stok', 'stock' => $types['stock']];
@@ -114,9 +114,7 @@ class ReportService
     /** @return list<string> Header laporan penjualan per produk: satu kolom unit per toko. */
     public function productSalesHeaders(): array
     {
-        $stores = Marketplace::orderBy('id')->pluck('name')
-            ->map(fn ($name) => trim(preg_replace('/\s*\(simulasi\)\s*/i', '', $name)))
-            ->all();
+        $stores = Marketplace::orderBy('id')->pluck('name')->all();
 
         return ['Produk', ...$stores, 'Total terjual', 'Nilai penjualan (Rp)'];
     }
@@ -161,7 +159,7 @@ class ReportService
     {
         $names = Marketplace::pluck('name', 'id');
 
-        // Hasil agregat per hari × toko: paling banyak (jumlah hari × 3) baris
+        // Hasil agregat per hari × toko: paling banyak (jumlah hari × jumlah toko) baris
         foreach ($this->salesQuery($from, $to)->get() as $r) {
             if ($emit([
                 Carbon::parse($r->day)->format('Y-m-d'),

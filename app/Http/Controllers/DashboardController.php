@@ -53,7 +53,7 @@ class DashboardController extends Controller
         ];
     }
 
-    /** Penjualan (Rp, pesanan berstatus Selesai) 7 hari terakhir per marketplace, untuk grafik bertumpuk. */
+    /** Penjualan (Rp, pesanan berstatus Aktif) 7 hari terakhir per kanal. */
     private function salesChart(): array
     {
         $start = today()->subDays(self::CHART_DAYS - 1);

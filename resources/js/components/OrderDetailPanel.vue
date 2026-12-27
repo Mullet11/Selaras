@@ -1,54 +1,22 @@
 <script setup lang="ts">
 import ProductImage from '@/components/ProductImage.vue';
-import Modal from '@/components/Modal.vue';
 import OrderStatusBadge from '@/components/OrderStatusBadge.vue';
-import { Button } from '@/components/ui/button';
 import { formatDateTime, formatDelta, formatNumber, formatRupiah } from '@/composables/useFormat';
-import { marketplaceStyle, shortMarketplaceName } from '@/composables/useMarketplace';
+import { marketplaceStyle } from '@/composables/useMarketplace';
 import type { OrderDetail, OrderMovement } from '@/types';
-import { Link, useForm } from '@inertiajs/vue3';
-import { LoaderCircle } from 'lucide-vue-next';
-import { computed, ref } from 'vue';
+import { Link } from '@inertiajs/vue3';
 
 /**
  * Panel detail pesanan (desain Figma): kode, toko · tanggal, status, rincian item,
- * ringkasan pergerakan stok, tombol Batalkan / Retur (dengan konfirmasi).
+ * ringkasan pergerakan stok. Hanya baca: pesanan dibatalkan di Shopify, lalu ditarik ke sini.
  * Dipakai di samping daftar /orders dan di halaman detail /orders/{order}.
  */
-const props = defineProps<{
+defineProps<{
     order: OrderDetail;
     movements: OrderMovement[];
-    can: { cancel: boolean; return: boolean };
     detailLink?: boolean;
 }>();
 
-type Action = 'cancel' | 'return';
-const action = ref<Action | null>(null);
-const modalOpen = computed({
-    get: () => action.value !== null,
-    set: (v: boolean) => {
-        if (!v) action.value = null;
-    },
-});
-
-const form = useForm({});
-
-const copy = computed(() =>
-    action.value === 'cancel'
-        ? { title: `Batalkan ${props.order.code}?`, confirm: 'Batalkan pesanan' }
-        : { title: `Catat retur ${props.order.code}?`, confirm: 'Simpan retur' },
-);
-
-function submit() {
-    if (!action.value) return;
-    const name = action.value === 'cancel' ? 'orders.cancel' : 'orders.return';
-    form.post(route(name, { order: props.order.id }), {
-        preserveScroll: true,
-        onFinish: () => (action.value = null),
-    });
-}
-
-const finishedLabel = computed(() => (props.order.status === 'cancelled' ? 'Dibatalkan' : 'Diretur'));
 </script>
 
 <template>
@@ -63,13 +31,17 @@ const finishedLabel = computed(() => (props.order.status === 'cancelled' ? 'Diba
                         aria-hidden="true"
                         >{{ marketplaceStyle(order.marketplace.code).initial }}</span
                     >
-                    {{ shortMarketplaceName(order.marketplace.name) }} · {{ formatDateTime(order.created_at) }}
+                    {{ order.marketplace.name }} · {{ formatDateTime(order.created_at) }}
                 </p>
-                <p class="text-sm text-ink-muted">Dibuat oleh {{ order.created_by ?? '—' }}</p>
-                <p v-if="order.cancelled_at" class="text-sm text-ink-muted">{{ finishedLabel }} {{ formatDateTime(order.cancelled_at) }}</p>
+                <p class="text-sm text-ink-muted">{{ order.external_status ?? 'Status di Shopify belum terbaca' }}</p>
+                <p v-if="order.cancelled_at" class="text-sm text-ink-muted">Dibatalkan {{ formatDateTime(order.cancelled_at) }}</p>
             </div>
             <OrderStatusBadge :status="order.status" :label="order.status_label" />
         </header>
+
+        <p v-if="order.review_note" class="mt-4 rounded-md px-3 py-2.5 text-sm" :class="order.status === 'needs_review' ? 'bg-status-menipis-bg text-status-menipis-fg' : 'bg-canvas text-ink-muted'">
+            {{ order.review_note }}
+        </p>
 
         <h3 class="mb-2 mt-4 text-[13px] font-semibold text-ink-muted">Rincian item</h3>
         <ul class="overflow-hidden rounded-md border border-line text-base">
@@ -98,30 +70,9 @@ const finishedLabel = computed(() => (props.order.status === 'cancelled' ? 'Diba
             </ul>
         </div>
 
-        <footer v-if="can.cancel || can.return" class="mt-5 grid grid-cols-2 gap-3">
-            <Button v-if="can.cancel" variant="destructive" size="header" :class="can.return ? '' : 'col-span-2'" @click="action = 'cancel'">Batalkan pesanan</Button>
-            <Button v-if="can.return" variant="outline" size="header" :class="can.cancel ? '' : 'col-span-2'" @click="action = 'return'">Retur</Button>
-        </footer>
         <Link v-if="detailLink" :href="route('orders.show', { order: order.id })" class="mt-4 inline-block text-[13px] font-semibold text-daun-700 hover:underline">
             Buka halaman detail
         </Link>
 
-        <Modal v-model:open="modalOpen" :title="copy.title">
-            <ul class="grid gap-2 text-sm">
-                <li v-for="item in order.items" :key="item.id">
-                    Stok <strong>{{ item.name }}</strong> akan kembali dari {{ formatNumber(item.current_qty) }} menjadi
-                    <strong>{{ formatNumber(item.current_qty + item.qty) }}</strong> di semua toko.
-                </li>
-            </ul>
-            <p class="mt-3 text-sm text-ink-muted">Status pesanan menjadi {{ action === 'cancel' ? 'Dibatalkan' : 'Diretur' }} dan tidak bisa diproses lagi.</p>
-
-            <template #footer>
-                <Button type="button" variant="outline" @click="action = null">Kembali</Button>
-                <Button type="button" :variant="action === 'cancel' ? 'destructive' : 'default'" :disabled="form.processing" @click="submit">
-                    <LoaderCircle v-if="form.processing" class="animate-spin" aria-hidden="true" />
-                    {{ form.processing ? 'Memproses…' : copy.confirm }}
-                </Button>
-            </template>
-        </Modal>
     </article>
 </template>

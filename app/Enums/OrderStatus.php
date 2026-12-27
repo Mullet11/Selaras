@@ -6,14 +6,14 @@ enum OrderStatus: string
 {
     case Completed = 'completed';
     case Cancelled = 'cancelled';
-    case Returned = 'returned';
+    case NeedsReview = 'needs_review';
 
     public function label(): string
     {
         return match ($this) {
-            self::Completed => 'Selesai',
+            self::Completed => 'Aktif',
             self::Cancelled => 'Dibatalkan',
-            self::Returned => 'Diretur',
+            self::NeedsReview => 'Perlu ditinjau',
         };
     }
 }

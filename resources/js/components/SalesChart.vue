@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { formatRupiah, formatShortDate } from '@/composables/useFormat';
-import { shortMarketplaceName } from '@/composables/useMarketplace';
 import { BarElement, CategoryScale, Chart as ChartJS, LinearScale, Tooltip, type ChartData, type ChartOptions } from 'chart.js';
 import { useMediaQuery } from '@vueuse/core';
 import { computed, ref } from 'vue';
@@ -10,7 +9,7 @@ ChartJS.register(BarElement, CategoryScale, LinearScale, Tooltip);
 
 /**
  * Panel grafik bar bertumpuk penjualan 7 hari per toko (Figma Dasbor).
- * Header: judul + legenda + pilihan Grafik/Tabel. Bar: lebar maks 56px, sudut atas 6px, bawah→atas S, T, K.
+ * Header: judul + legenda + pilihan Grafik/Tabel. Bar: lebar maks 56px, sudut atas 6px.
  * Aksesibilitas: canvas diberi ringkasan aria-label, dan datanya tersedia sebagai tabel.
  */
 const props = defineProps<{
@@ -19,9 +18,8 @@ const props = defineProps<{
     series: { code: string; name: string; data: number[] }[];
 }>();
 
-// Warna jalur marketplace = token mp.* di tailwind.config.js
-const colors: Record<string, string> = { shopee: '#7A4FD6', tokopedia: '#0F7C8C', tiktok: '#B0466B' };
-const initials: Record<string, string> = { shopee: 'S', tokopedia: 'T', tiktok: 'K' };
+// Warna toko = token mp.* di tailwind.config.js
+const colors: Record<string, string> = { shopify: '#0F7C8C' };
 const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
 const showTable = ref(false);
 
@@ -33,7 +31,7 @@ const lastIndex = computed(() => props.days.length - 1);
 const chartData = computed<ChartData<'bar'>>(() => ({
     labels: props.days.map(formatShortDate),
     datasets: props.series.map((s, i) => ({
-        label: shortMarketplaceName(s.name),
+        label: s.name,
         data: s.data,
         backgroundColor: colors[s.code] ?? '#55606F',
         // Hanya segmen paling atas yang membulat
@@ -83,7 +81,7 @@ const segBase = 'px-3 py-1 text-[13px] font-semibold leading-[18px] focus-visibl
                 <ul class="flex flex-wrap items-center gap-4" aria-label="Keterangan warna">
                     <li v-for="s in series" :key="s.code" class="flex items-center gap-2 text-sm text-ink">
                         <span class="size-3 rounded-md" :style="{ backgroundColor: colors[s.code] ?? '#55606F' }" aria-hidden="true" />
-                        {{ shortMarketplaceName(s.name) }} ({{ initials[s.code] ?? s.code.charAt(0).toUpperCase() }})
+                        {{ s.name }}
                     </li>
                 </ul>
                 <div v-if="!isEmpty" class="inline-flex overflow-hidden rounded-md border border-line" role="group" aria-label="Tampilan data">
@@ -109,7 +107,7 @@ const segBase = 'px-3 py-1 text-[13px] font-semibold leading-[18px] focus-visibl
                         <tr>
                             <th scope="col" class="py-3 pr-4 text-[13px] font-semibold text-ink-muted">Tanggal</th>
                             <th v-for="s in series" :key="s.code" scope="col" class="py-3 pr-4 text-right text-[13px] font-semibold text-ink-muted">
-                                {{ shortMarketplaceName(s.name) }}
+                                {{ s.name }}
                             </th>
                             <th scope="col" class="py-3 text-right text-[13px] font-semibold text-ink-muted">Total</th>
                         </tr>

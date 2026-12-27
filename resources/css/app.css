@@ -34,10 +34,10 @@
         --border: 212.3 17.3% 85.3%; /* #D3D9E0 line */
         --input: 216 12% 59%; /* #8A94A3 line-strong */
         --ring: 218 75.6% 46.7%; /* #1D5FD1 focus */
-        /* Warna grafik: jalur marketplace (design.md §3.4) */
-        --chart-1: 259.1 62.2% 57.5%; /* #7A4FD6 Shopee sim. */
-        --chart-2: 187.7 80.6% 30.4%; /* #0F7C8C Tokopedia sim. */
-        --chart-3: 339.1 43.1% 48.2%; /* #B0466B TikTok Shop sim. */
+        /* Warna grafik */
+        --chart-1: 259.1 62.2% 57.5%; /* #7A4FD6 */
+        --chart-2: 187.7 80.6% 30.4%; /* #0F7C8C Shopify */
+        --chart-3: 339.1 43.1% 48.2%; /* #B0466B */
         --chart-4: 45.1 96% 48.4%; /* #F2B705 sasirangan */
         --chart-5: 146.5 50.3% 36.3%; /* #2E8B57 */
         --radius: 0.625rem; /* 10px untuk panel */

@@ -6,14 +6,15 @@ use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
 {
-    /** Semua data di sini dummy (tech.md §8 S17). */
+    /**
+     * Akun demo dan katalog dummy (tech.md §8 S17). Tidak ada toko atau pesanan di sini:
+     * toko dihubungkan dari halaman Integrasi Shopify dan pesanan ditarik dari sana.
+     */
     public function run(): void
     {
         $this->call([
             UserSeeder::class,
-            MarketplaceSeeder::class,
-            ProductSeeder::class, // butuh user Owner dan marketplace
-            DemoOrderSeeder::class, // pesanan dummy 7 hari, lewat OrderService
+            ProductSeeder::class, // butuh user Owner
         ]);
     }
 }

@@ -2,15 +2,14 @@
 
 use App\Enums\Role;
 use App\Models\User;
-use App\Services\OrderService;
-use Illuminate\Support\Str;
 
 test('kartu dasbor menghitung produk, stok menipis, stok habis, dan pesanan hari ini', function () {
-    produkDenganStok(50, attributes: ['min_stock' => 5]);
-    $menipis = produkDenganStok(4, attributes: ['min_stock' => 5]);
-    produkDenganStok(0, attributes: ['min_stock' => 5]);
+    produkDenganStok(50, ['min_stock' => 5]);
+    $menipis = produkDenganStok(4, ['min_stock' => 5]);
+    produkDenganStok(0, ['min_stock' => 5]);
 
-    app(OrderService::class)->place(tokoSimulasi()->first(), [['product_id' => $menipis->id, 'qty' => 1]], User::factory()->create(), (string) Str::uuid());
+    hubungkanKeShopify($menipis);
+    pesananShopify('#1001', [[$menipis, 1]]);
 
     $this->actingAs(User::factory()->role(Role::Owner)->create())
         ->get('/')
@@ -20,7 +19,7 @@ test('kartu dasbor menghitung produk, stok menipis, stok habis, dan pesanan hari
             ->where('stats.empty', 1)
             ->where('stats.ordersToday', 1)
             ->has('chart.days', 7)
-            ->has('chart.series', 3)
+            ->has('chart.series', 1)
             ->where('chart.series.0.data.6', 1 * $menipis->price)
             ->where('lowStock.total', 2)
             ->where('lowStock.items.0.quantity', 0));

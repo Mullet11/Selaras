@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Http\Requests\AdjustStockRequest;
 use App\Http\Requests\RestockRequest;
 use App\Http\Resources\StockRowResource;
-use App\Models\Marketplace;
 use App\Models\Product;
 use App\Models\Stock;
 use App\Services\StockService;
@@ -42,7 +41,8 @@ class StockController extends Controller
             ->when(($filters['status'] ?? null) === 'belum-sinkron', fn ($q) => $q->whereExists(function ($sub) {
                 $sub->selectRaw('1')->from('marketplace_listings')
                     ->whereColumn('marketplace_listings.product_id', 'products.id')
-                    ->whereColumn('marketplace_listings.synced_qty', '!=', 'stock.quantity');
+                    ->where(fn ($w) => $w->where('marketplace_listings.sync_status', '!=', 'verified')
+                        ->orWhereColumn('marketplace_listings.synced_qty', '!=', 'stock.quantity'));
             }))
             ->orderBy('products.name')
             ->paginate(20)
@@ -50,7 +50,6 @@ class StockController extends Controller
 
         return Inertia::render('Stock/Index', [
             'rows' => StockRowResource::collection($products),
-            'marketplaces' => Marketplace::orderBy('id')->get(['id', 'code', 'name']),
             'filters' => ['q' => $filters['q'] ?? '', 'status' => $filters['status'] ?? ''],
             'adjustReasons' => AdjustStockRequest::REASONS,
         ]);

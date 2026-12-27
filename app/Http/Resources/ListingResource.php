@@ -6,7 +6,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * Stok satu produk di satu toko simulasi.
+ * Stok satu produk menurut hasil baca terakhir dari toko.
  *
  * @mixin \App\Models\MarketplaceListing
  */
@@ -19,7 +19,7 @@ class ListingResource extends JsonResource
             'product_id' => $this->product_id,
             'marketplace_id' => $this->marketplace_id,
             'synced_qty' => $this->synced_qty,
-            'is_listed' => $this->is_listed,
+            'sync_status' => $this->sync_status,
             'synced_at' => $this->synced_at?->toIso8601String(),
         ];
     }

@@ -15,7 +15,7 @@ use LogicException;
 
 /**
  * Satu-satunya pengubah kolom stock.quantity (tech.md §3.1).
- * Setiap perubahan: version naik, satu baris audit stock_movements, dan stok di ketiga toko disamakan.
+ * Setiap perubahan: version naik, satu baris audit stock_movements, dan produk ditandai perlu dikirim ke Shopify.
  */
 class StockService
 {
@@ -64,7 +64,7 @@ class StockService
             'note' => $note,
         ]);
 
-        $this->sync->syncProduct($stock->product_id, $after);
+        $this->sync->markPending($stock->product_id);
 
         return $movement;
     }

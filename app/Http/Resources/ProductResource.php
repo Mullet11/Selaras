@@ -23,10 +23,7 @@ class ProductResource extends JsonResource
             'min_stock' => $this->min_stock,
             'image_url' => $this->imageUrl(),
             'quantity' => $this->whenLoaded('stock', fn () => $this->stock?->quantity),
-            'listed_marketplace_ids' => $this->whenLoaded(
-                'listings',
-                fn () => $this->listings->where('is_listed', true)->pluck('marketplace_id')->values(),
-            ),
+            'linked_marketplace_ids' => $this->whenLoaded('listings', fn () => $this->listings->pluck('marketplace_id')->values()),
         ];
     }
 }

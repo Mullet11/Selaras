@@ -102,9 +102,9 @@ const columns: TableColumn[] = [
             v-else-if="orders.data.length === 0"
             :icon="Receipt"
             title="Belum ada pesanan"
-            description="Buat pesanan pertama dari halaman Simulasi Pesanan."
+            description="Pesanan yang masuk di Shopify akan tampil di sini setelah ditarik."
         >
-            <Button as-child><Link :href="route('simulation.index')">Buka simulasi pesanan</Link></Button>
+            <Button as-child><Link :href="route('shopify.index')">Buka Integrasi Shopify</Link></Button>
         </EmptyState>
 
         <div v-else class="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_22.5rem]">

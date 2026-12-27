@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * Badge pill (Figma): 12px semibold, px 12 py 4.
- * green = Aman/Selesai/Aktif, yellow = Menipis/Retur, red = Habis/Dibatalkan, blue = Penyesuaian/tertinggal, neutral = Staf/Nonaktif.
+ * green = Aman/Tersinkron/Aktif, yellow = Menipis/Perlu ditinjau, red = Habis/Dibatalkan, blue = Penyesuaian/menunggu dikirim, neutral = Staf/Nonaktif.
  */
 export type BadgeTone = 'green' | 'yellow' | 'red' | 'blue' | 'neutral';
 

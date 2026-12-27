@@ -3,26 +3,18 @@
 namespace App\Http\Controllers;
 
 use App\Enums\OrderStatus;
-use App\Exceptions\OrderRejectedException;
 use App\Models\Marketplace;
 use App\Models\Order;
 use App\Models\Product;
-use App\Models\Stock;
 use App\Models\StockMovement;
-use App\Services\OrderService;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
-/** Daftar dan detail pesanan, plus batal dan retur (design.md §8.7). */
+/** Daftar dan detail pesanan dari Shopify, hanya baca. Membatalkan pesanan dilakukan di Shopify. */
 class OrderController extends Controller
 {
-    public function __construct(private OrderService $orders)
-    {
-    }
-
     public function index(Request $request): Response
     {
         $this->authorize('viewAny', Order::class);
@@ -57,7 +49,7 @@ class OrderController extends Controller
             ]);
 
         // Panel detail di samping daftar (desain Figma): pesanan terpilih, atau baris pertama.
-        // Data dan hak aksinya sama persis dengan halaman detail /orders/{order}.
+        // Datanya sama persis dengan halaman detail /orders/{order}.
         $selectedId = $filters['selected'] ?? $orders->first()['id'] ?? null;
         $selectedOrder = $selectedId ? Order::find($selectedId) : null;
         if ($selectedOrder) {
@@ -66,7 +58,7 @@ class OrderController extends Controller
 
         return Inertia::render('Orders/Index', [
             'orders' => $orders,
-            'selected' => $selectedOrder ? $this->detail($request, $selectedOrder) : null,
+            'selected' => $selectedOrder ? $this->detail($selectedOrder) : null,
             'marketplaces' => Marketplace::orderBy('id')->get(['id', 'code', 'name']),
             'statuses' => collect(OrderStatus::cases())->map(fn ($s) => ['value' => $s->value, 'label' => $s->label()]),
             'filters' => [
@@ -78,18 +70,17 @@ class OrderController extends Controller
         ]);
     }
 
-    public function show(Request $request, Order $order): Response
+    public function show(Order $order): Response
     {
         $this->authorize('view', $order);
 
-        return Inertia::render('Orders/Show', $this->detail($request, $order));
+        return Inertia::render('Orders/Show', $this->detail($order));
     }
 
-    /** Detail satu pesanan + riwayat stok + hak batal/retur. Dipakai halaman detail dan panel di daftar. */
-    private function detail(Request $request, Order $order): array
+    /** Detail satu pesanan + riwayat stok. Dipakai halaman detail dan panel di daftar. */
+    private function detail(Order $order): array
     {
         $order->load(['marketplace:id,code,name', 'creator:id,name', 'items.product:id,name,sku,category,image_path']);
-        $current = Stock::whereIn('product_id', $order->items->pluck('product_id'))->pluck('quantity', 'product_id');
 
         $movements = StockMovement::query()
             ->with('product:id,name')
@@ -106,9 +97,6 @@ class OrderController extends Controller
                 'delta' => $m->delta,
             ]);
 
-        $user = $request->user();
-        $completed = $order->status === OrderStatus::Completed;
-
         return [
             'order' => [
                 'id' => $order->id,
@@ -119,6 +107,8 @@ class OrderController extends Controller
                 'cancelled_at' => $order->cancelled_at?->toIso8601String(),
                 'status' => $order->status->value,
                 'status_label' => $order->status->label(),
+                'external_status' => $order->external_status,
+                'review_note' => $order->review_note,
                 'total' => $order->total,
                 'items' => $order->items->map(fn ($item) => [
                     'id' => $item->id,
@@ -130,40 +120,9 @@ class OrderController extends Controller
                     'qty' => $item->qty,
                     'unit_price' => $item->unit_price,
                     'subtotal' => $item->qty * $item->unit_price,
-                    // Untuk teks konfirmasi: "Stok X akan kembali dari A menjadi B di semua toko"
-                    'current_qty' => (int) ($current[$item->product_id] ?? 0),
                 ]),
             ],
             'movements' => $movements,
-            'can' => [
-                'cancel' => $completed && $user->can('cancel', $order),
-                'return' => $completed && $user->can('return', $order),
-            ],
         ];
-    }
-
-    public function cancel(Request $request, Order $order): RedirectResponse
-    {
-        $this->authorize('cancel', $order);
-
-        return $this->process(fn () => $this->orders->cancel($order, $request->user()), "Pesanan {$order->code} dibatalkan. Stok sudah kembali di semua toko.");
-    }
-
-    public function return(Request $request, Order $order): RedirectResponse
-    {
-        $this->authorize('return', $order);
-
-        return $this->process(fn () => $this->orders->return($order, $request->user()), "Retur pesanan {$order->code} disimpan. Stok sudah kembali di semua toko.");
-    }
-
-    private function process(callable $action, string $success): RedirectResponse
-    {
-        try {
-            $action();
-        } catch (OrderRejectedException $e) {
-            return back()->with('error', $e->getMessage());
-        }
-
-        return back()->with('success', $success);
     }
 }

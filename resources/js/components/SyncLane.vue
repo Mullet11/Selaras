@@ -3,17 +3,17 @@ import ProductImage from '@/components/ProductImage.vue';
 import StatusBadge from '@/components/StatusBadge.vue';
 import { Button } from '@/components/ui/button';
 import { formatDateTime, formatNumber, formatRelative } from '@/composables/useFormat';
-import { marketplaceStyle, shortMarketplaceName } from '@/composables/useMarketplace';
 import { stockStatus } from '@/composables/useStockStatus';
-import type { MarketplaceOption, StockRow } from '@/types';
+import { syncStatusView } from '@/composables/useSyncStatus';
+import type { StockRow } from '@/types';
 import { useNow } from '@vueuse/core';
-import { Check, PackagePlus, Plus, RefreshCw, SlidersHorizontal } from 'lucide-vue-next';
+import { PackagePlus, Plus, SlidersHorizontal } from 'lucide-vue-next';
 import { computed, ref, watch } from 'vue';
 
 /**
  * Jalur Sinkron (Figma Stok Pusat): satu baris tabel per produk.
- * Strip status 8px | nama + SKU | Pusat | tiga jalur toko | status sinkron.
- * Jalur yang angkanya beda dari pusat diberi latar kuning lembut, garis bawah 3px, dan ikon ↻.
+ * Strip status 8px | nama + SKU | Pusat | Shopify | status sinkron.
+ * Angka Shopify adalah hasil baca API terakhir. Bila beda dari pusat, latarnya kuning lembut dengan garis bawah 3px.
  * Baris bisa dipilih (untuk tombol di header halaman) dan punya aksi Restok/Sesuaikan sendiri.
  *
  * Desktop: kolom angka/status/aksi lebarnya tetap dan masing-masing di jalurnya sendiri (tidak bisa
@@ -21,7 +21,6 @@ import { computed, ref, watch } from 'vue';
  */
 const props = defineProps<{
     row: StockRow;
-    marketplaces: MarketplaceOption[];
     canManage: boolean;
     selected?: boolean;
 }>();
@@ -42,24 +41,9 @@ const qtyClass = {
 };
 const status = computed(() => stockStatus(props.row.quantity, props.row.min_stock));
 
-const lanes = computed(() =>
-    props.marketplaces.map((m) => {
-        const listing = props.row.listings.find((l) => l.marketplace_id === m.id);
-        return {
-            marketplace: m,
-            style: marketplaceStyle(m.code),
-            qty: listing?.synced_qty ?? null,
-            listed: listing?.is_listed ?? false,
-            behind: listing !== undefined && listing.synced_qty !== props.row.quantity,
-        };
-    }),
-);
-
-const behindCount = computed(() => lanes.value.filter((l) => l.behind).length);
-const lastSync = computed(() => {
-    const times = props.row.listings.map((l) => l.synced_at).filter((t): t is string => !!t);
-    return times.sort().at(-1) ?? null;
-});
+// Satu produk paling banyak terhubung ke satu varian di Shopify
+const listing = computed(() => props.row.listings[0] ?? null);
+const behind = computed(() => listing.value !== null && listing.value.synced_qty !== props.row.quantity);
 
 // Kedipkan angka pusat sekali saat nilainya berubah
 const flashing = ref(false);
@@ -113,41 +97,26 @@ watch(
             </span>
         </div>
 
-        <!-- Tiga jalur toko -->
-        <div class="grid grid-cols-3 gap-2 lg:flex lg:gap-0">
+        <!-- Stok terbaca di Shopify + status sinkron -->
+        <div class="flex items-center justify-between gap-3 lg:gap-0">
             <div
-                v-for="lane in lanes"
-                :key="lane.marketplace.id"
-                class="flex items-center justify-center gap-2 rounded-md border border-line px-2 py-1.5 lg:w-[88px] lg:shrink-0 lg:rounded-none lg:border-0 lg:border-l lg:py-0"
-                :class="lane.behind ? 'border-b-[3px] border-b-sasirangan-400 bg-sasirangan-50 lg:border-b-[3px] lg:border-b-sasirangan-400' : ''"
+                class="flex items-baseline gap-2 rounded-md px-2 py-1.5 lg:h-full lg:w-24 lg:shrink-0 lg:flex-col lg:items-center lg:justify-center lg:gap-0 lg:rounded-none lg:border-l lg:border-line lg:p-0"
+                :class="behind ? 'border-b-[3px] border-b-sasirangan-400 bg-sasirangan-50 lg:border-b-[3px] lg:border-b-sasirangan-400' : ''"
             >
-                <span class="inline-flex size-6 items-center justify-center rounded-full text-xs font-semibold text-white" :class="lane.style.bg" :title="lane.marketplace.name" aria-hidden="true">
-                    {{ lane.style.initial }}
-                </span>
-                <span class="sr-only">{{ shortMarketplaceName(lane.marketplace.name) }}:</span>
-                <span
-                    class="inline-flex items-center gap-1 text-base tabular-nums"
-                    :class="[lane.listed ? (lane.behind ? 'font-semibold text-status-menipis-fg' : 'text-ink') : 'text-ink-muted line-through']"
-                >
-                    {{ lane.qty === null ? '—' : formatNumber(lane.qty) }}
-                    <RefreshCw v-if="lane.behind" class="size-3.5 text-status-menipis-fg" aria-hidden="true" />
-                    <span v-if="lane.behind" class="sr-only">(tertinggal)</span>
-                    <span v-if="!lane.listed" class="sr-only">(tidak tayang)</span>
+                <span class="text-xs text-ink-muted">Shopify</span>
+                <span class="text-lg font-semibold tabular-nums lg:leading-8" :class="listing ? (behind ? 'text-status-menipis-fg' : 'text-ink') : 'text-ink-muted'">
+                    {{ listing ? formatNumber(listing.synced_qty) : '—' }}
                 </span>
             </div>
-        </div>
-
-        <!-- Status sinkron gabungan -->
-        <div
-            class="flex items-center justify-between gap-3 whitespace-nowrap lg:w-[140px] lg:shrink-0 lg:flex-col lg:items-end lg:justify-center lg:gap-0.5 lg:overflow-hidden lg:border-l lg:border-line lg:px-3"
-        >
-            <p v-if="behindCount === 0" class="inline-flex items-center gap-1 text-[13px] font-semibold text-status-aman-fg">
-                <Check class="size-3.5" aria-hidden="true" /> Selaras
-            </p>
-            <StatusBadge v-else tone="blue">{{ behindCount }} toko tertinggal</StatusBadge>
-            <p class="text-sm text-ink-muted" :title="lastSync ? `Terakhir sinkron ${formatDateTime(lastSync)}` : undefined">
-                {{ formatRelative(lastSync, now.getTime()) }}
-            </p>
+            <div class="flex items-center gap-3 whitespace-nowrap lg:h-full lg:w-[164px] lg:shrink-0 lg:flex-col lg:items-end lg:justify-center lg:gap-0.5 lg:border-l lg:border-line lg:px-3">
+                <template v-if="listing">
+                    <StatusBadge :tone="syncStatusView[listing.sync_status].tone">{{ syncStatusView[listing.sync_status].label }}</StatusBadge>
+                    <p class="text-sm text-ink-muted" :title="listing.synced_at ? `Dibaca dari Shopify ${formatDateTime(listing.synced_at)}` : undefined">
+                        {{ formatRelative(listing.synced_at, now.getTime()) }}
+                    </p>
+                </template>
+                <p v-else class="text-sm text-ink-muted">Belum terhubung</p>
+            </div>
         </div>
 
         <!-- Aksi per baris -->

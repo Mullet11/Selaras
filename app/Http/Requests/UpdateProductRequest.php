@@ -29,8 +29,6 @@ class UpdateProductRequest extends FormRequest
             'category' => ['required', 'string', 'max:50'],
             'price' => ['required', 'integer', 'min:0', 'max:100000000'],
             'min_stock' => ['required', 'integer', 'min:0', 'max:10000'],
-            'marketplaces' => ['array'],
-            'marketplaces.*' => ['integer', Rule::exists('marketplaces', 'id')],
             // Foto opsional: hanya JPG/PNG/WebP (tanpa SVG/GIF), maks 2 MB dan 4000×4000 px
             'image' => [
                 'nullable', 'file', 'mimes:jpg,jpeg,png,webp', 'mimetypes:image/jpeg,image/png,image/webp',
@@ -53,6 +51,6 @@ class UpdateProductRequest extends FormRequest
 
     public function attributes(): array
     {
-        return ['marketplaces' => 'Toko', 'image' => 'Foto produk'];
+        return ['image' => 'Foto produk'];
     }
 }

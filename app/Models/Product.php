@@ -34,6 +34,7 @@ class Product extends Model
         return [
             'price' => 'integer',
             'min_stock' => 'integer',
+            'shopify_queued_at' => 'datetime',
         ];
     }
 

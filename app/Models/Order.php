@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-/** Pesanan simulasi dari salah satu toko marketplace. */
+/** Pesanan yang ditarik dari Shopify. */
 class Order extends Model
 {
     protected $fillable = [
@@ -16,13 +16,7 @@ class Order extends Model
         'created_by',
         'status',
         'total',
-        'idempotency_key',
         'cancelled_at',
-    ];
-
-    /** Kunci idempotensi hanya untuk server, tidak perlu dikirim ke browser. */
-    protected $hidden = [
-        'idempotency_key',
     ];
 
     protected function casts(): array
@@ -31,6 +25,9 @@ class Order extends Model
             'status' => OrderStatus::class,
             'total' => 'integer',
             'cancelled_at' => 'datetime',
+            'external_updated_at' => 'datetime',
+            'stock_applied_at' => 'datetime',
+            'stock_released_at' => 'datetime',
         ];
     }
 

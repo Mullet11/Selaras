@@ -15,11 +15,9 @@ export interface User {
 export interface Can {
     manageProducts: boolean;
     manageStock: boolean;
-    cancelOrders: boolean;
     viewAudit: boolean;
     manageUsers: boolean;
     viewReports: boolean;
-    oversellTest: boolean;
 }
 
 export interface Auth {
@@ -89,7 +87,7 @@ export interface Product {
     /** URL foto produk; null bila belum ada foto (tampil placeholder). */
     image_url?: string | null;
     quantity?: number | null;
-    listed_marketplace_ids?: number[];
+    linked_marketplace_ids?: number[];
 }
 
 /** Isian form produk (Tambah/Ubah). */
@@ -100,7 +98,6 @@ export type ProductFormData = {
     price: number | string;
     min_stock: number | string;
     initial_stock?: number | string;
-    marketplaces: number[];
     /** Foto baru (opsional). */
     image: File | null;
     /** Hanya saat ubah: hapus foto yang ada. */
@@ -109,12 +106,15 @@ export type ProductFormData = {
     _method?: 'put';
 };
 
+/** pending = menunggu dikirim, verified = sudah dibaca ulang dan cocok, checking = menunggu kepastian. */
+export type SyncStatus = 'pending' | 'verified' | 'checking' | 'conflict' | 'error';
+
 export interface Listing {
     id: number;
     product_id: number;
     marketplace_id: number;
     synced_qty: number;
-    is_listed: boolean;
+    sync_status: SyncStatus;
     synced_at: string | null;
 }
 
@@ -148,7 +148,7 @@ export interface LaravelPaginator<T> {
     links: { url: string | null; label: string; active: boolean }[];
 }
 
-export type OrderStatus = 'completed' | 'cancelled' | 'returned';
+export type OrderStatus = 'completed' | 'cancelled' | 'needs_review';
 
 export interface Option {
     value: string;
@@ -212,7 +212,6 @@ export interface OrderDetailItem {
     qty: number;
     unit_price: number;
     subtotal: number;
-    current_qty: number;
 }
 
 /** Detail pesanan (halaman detail dan panel di samping daftar). */
@@ -225,6 +224,10 @@ export interface OrderDetail {
     cancelled_at: string | null;
     status: OrderStatus;
     status_label: string;
+    /** Status pembayaran dan pengiriman di Shopify, contoh: "Dibayar, belum dikirim". */
+    external_status: string | null;
+    /** Alasan pesanan perlu ditinjau, atau catatan barang yang tidak dihitung. */
+    review_note: string | null;
     total: number;
     items: OrderDetailItem[];
 }
@@ -242,5 +245,4 @@ export interface OrderMovement {
 export interface OrderDetailProps {
     order: OrderDetail;
     movements: OrderMovement[];
-    can: { cancel: boolean; return: boolean };
 }

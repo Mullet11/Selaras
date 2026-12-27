@@ -7,7 +7,6 @@ import Pagination from '@/components/Pagination.vue';
 import StatusBadge, { type BadgeTone } from '@/components/StatusBadge.vue';
 import { Button } from '@/components/ui/button';
 import { formatDateTime, formatDelta, formatNumber } from '@/composables/useFormat';
-import { marketplaceStyle } from '@/composables/useMarketplace';
 import AppLayout from '@/layouts/AppLayout.vue';
 import type { LaravelPaginator, MovementRow, Option } from '@/types';
 import { Head, Link, router } from '@inertiajs/vue3';
@@ -44,16 +43,11 @@ const actionLabel: Record<string, string> = {
     adjustment: 'Penyesuaian stok',
     order: 'Pengurangan stok',
     cancel: 'Pembatalan pesanan',
-    return: 'Pengembalian retur',
 };
-const sourceTone: Record<string, BadgeTone> = { restock: 'green', return: 'yellow', adjustment: 'blue', cancel: 'red', order: 'neutral', initial: 'neutral' };
-
-function sourceBadge(m: MovementRow): string {
-    return m.marketplace_code ? `${m.source_label} ${marketplaceStyle(m.marketplace_code).initial}` : m.source_label;
-}
+const sourceTone: Record<string, BadgeTone> = { restock: 'green', adjustment: 'blue', cancel: 'red', order: 'neutral', initial: 'neutral' };
 
 function sourceDetail(m: MovementRow): string {
-    if (m.order_code) return `${m.order_code}${m.marketplace_code ? ` (${marketplaceStyle(m.marketplace_code).initial})` : ''}`;
+    if (m.order_code) return m.order_code;
     if (m.reason) return m.reason;
     return '';
 }
@@ -129,10 +123,10 @@ function sourceDetail(m: MovementRow): string {
                             </td>
                             <td class="px-4 py-3.5 text-right">
                                 <Link v-if="m.order_id" :href="route('orders.show', { order: m.order_id })" class="rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus" :title="m.order_code ?? undefined">
-                                    <StatusBadge :tone="sourceTone[m.source] ?? 'neutral'">{{ sourceBadge(m) }}</StatusBadge>
+                                    <StatusBadge :tone="sourceTone[m.source] ?? 'neutral'">{{ m.source_label }}</StatusBadge>
                                     <span class="sr-only"> ({{ m.order_code }})</span>
                                 </Link>
-                                <StatusBadge v-else :tone="sourceTone[m.source] ?? 'neutral'">{{ sourceBadge(m) }}</StatusBadge>
+                                <StatusBadge v-else :tone="sourceTone[m.source] ?? 'neutral'">{{ m.source_label }}</StatusBadge>
                             </td>
                         </tr>
                     </tbody>

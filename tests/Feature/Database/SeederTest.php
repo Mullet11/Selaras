@@ -4,6 +4,7 @@ use App\Enums\MovementSource;
 use App\Enums\Role;
 use App\Models\Marketplace;
 use App\Models\MarketplaceListing;
+use App\Models\Order;
 use App\Models\Product;
 use App\Models\Stock;
 use App\Models\StockMovement;
@@ -23,25 +24,18 @@ test('seeder membuat 3 akun demo, satu per peran', function () {
     }
 });
 
-test('seeder membuat 3 toko marketplace simulasi', function () {
-    expect(Marketplace::orderBy('id')->pluck('name')->all())
-        ->toBe(['Shopee (simulasi)', 'Tokopedia (simulasi)', 'TikTok Shop (simulasi)']);
+test('seeder tidak membuat toko atau pesanan tiruan', function () {
+    expect(Marketplace::count())->toBe(0)
+        ->and(MarketplaceListing::count())->toBe(0)
+        ->and(Order::count())->toBe(0);
 });
 
-test('setiap produk punya stok, 3 listing tersinkron, dan 1 movement initial', function () {
+test('setiap produk punya stok dan 1 movement initial', function () {
     $count = Product::count();
 
     expect($count)->toBe(50)
         ->and(Stock::count())->toBe($count)
-        ->and(MarketplaceListing::count())->toBe($count * 3)
         ->and(StockMovement::where('source', MovementSource::Initial)->count())->toBe($count);
-
-    // Stok di setiap listing sama dengan stok pusat
-    $notSynced = MarketplaceListing::join('stock', 'stock.product_id', '=', 'marketplace_listings.product_id')
-        ->whereColumn('marketplace_listings.synced_qty', '!=', 'stock.quantity')
-        ->count();
-
-    expect($notSynced)->toBe(0);
 });
 
 test('seeder gagal bila SEED_DEFAULT_PASSWORD kosong', function () {

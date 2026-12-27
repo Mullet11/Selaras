@@ -7,7 +7,7 @@ import { formatNumber } from '@/composables/useFormat';
 import type { StockRow } from '@/types';
 import { useForm } from '@inertiajs/vue3';
 import { LoaderCircle } from 'lucide-vue-next';
-import { computed, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 
 /** Modal penyesuaian stok: ubah ke nilai tertentu, wajib alasan + keterangan (design.md §8.4). */
 const props = defineProps<{ row: StockRow | null; reasons: string[] }>();
@@ -15,8 +15,12 @@ const open = defineModel<boolean>('open', { default: false });
 
 const form = useForm({ quantity: '' as number | string, reason: '', note: '' });
 
+// Stok saat modal dibuka; tidak ikut berubah selagi modal beranimasi menutup setelah simpan (defect D-03).
+const baseQty = ref(0);
+
 watch(open, (isOpen) => {
     if (isOpen && props.row) {
+        baseQty.value = props.row.quantity;
         form.defaults({ quantity: props.row.quantity, reason: '', note: '' });
         form.reset();
         form.clearErrors();
@@ -26,7 +30,7 @@ watch(open, (isOpen) => {
 const difference = computed(() => {
     const qty = Number(form.quantity);
     if (!props.row || form.quantity === '' || !Number.isInteger(qty) || qty < 0) return null;
-    return qty - props.row.quantity;
+    return qty - baseQty.value;
 });
 
 function submit() {
@@ -45,7 +49,7 @@ function submit() {
                 <dt class="text-ink-muted">Produk</dt>
                 <dd class="text-right font-semibold">{{ row.name }}</dd>
                 <dt class="text-ink-muted">Stok kini</dt>
-                <dd class="text-right font-semibold tabular-nums">{{ formatNumber(row.quantity) }}</dd>
+                <dd class="text-right font-semibold tabular-nums">{{ formatNumber(baseQty) }}</dd>
             </dl>
 
             <FormField id="adjust-qty" label="Stok baru" required :error="form.errors.quantity" v-slot="{ describedBy, invalid }">

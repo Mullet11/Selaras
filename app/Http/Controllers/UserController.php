@@ -26,7 +26,7 @@ class UserController extends Controller
         $me = $request->user();
 
         return Inertia::render('Users/Index', [
-            'users' => User::orderBy('name')->get()->map(fn (User $u) => [
+            'users' => User::where('is_system', false)->orderBy('name')->get()->map(fn (User $u) => [
                 'id' => $u->id,
                 'name' => $u->name,
                 'email' => $u->email,

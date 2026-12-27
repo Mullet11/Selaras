@@ -13,14 +13,14 @@ const inputClass =
 </script>
 
 <template>
-    <fieldset class="flex gap-2" :class="compact ? 'items-center' : ''">
+    <fieldset class="flex min-w-0 gap-2" :class="compact ? 'items-center' : ''">
         <legend class="sr-only">Rentang tanggal</legend>
-        <div class="flex-1">
+        <div class="min-w-0 flex-1">
             <label for="filter-from" :class="compact ? 'sr-only' : 'mb-1.5 block text-[13px] font-semibold text-ink'">Dari</label>
             <input id="filter-from" v-model="from" type="date" :max="to || undefined" :class="inputClass" @change="$emit('change')" />
         </div>
         <span v-if="compact" class="text-ink-muted" aria-hidden="true">—</span>
-        <div class="flex-1">
+        <div class="min-w-0 flex-1">
             <label for="filter-to" :class="compact ? 'sr-only' : 'mb-1.5 block text-[13px] font-semibold text-ink'">Sampai</label>
             <input id="filter-to" v-model="to" type="date" :min="from || undefined" :class="inputClass" @change="$emit('change')" />
         </div>

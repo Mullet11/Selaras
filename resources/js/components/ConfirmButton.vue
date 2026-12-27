@@ -11,6 +11,8 @@ import { ref } from 'vue';
 withDefaults(
     defineProps<{
         label: string;
+        /** Nama aksi lengkap untuk pembaca layar bila label tombol terlalu umum, mis. "Nonaktifkan Staf Demo". */
+        ariaLabel?: string;
         title: string;
         description: string;
         confirmLabel: string;
@@ -31,7 +33,7 @@ function confirm() {
 </script>
 
 <template>
-    <Button type="button" :variant="variant" :size="size" @click="open = true">{{ label }}</Button>
+    <Button type="button" :variant="variant" :size="size" :aria-label="ariaLabel" @click="open = true">{{ label }}</Button>
 
     <Modal v-model:open="open" :title="title" :description="description">
         <template #footer>

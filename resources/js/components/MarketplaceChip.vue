@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { marketplaceStyle, shortMarketplaceName } from '@/composables/useMarketplace';
+import { marketplaceStyle } from '@/composables/useMarketplace';
 import { computed } from 'vue';
 
-/** Avatar bulat 24px berisi inisial toko simulasi (Figma), opsional dengan nama toko. */
+/** Avatar bulat 24px berisi inisial toko (Figma), opsional dengan nama toko. */
 const props = withDefaults(defineProps<{ code: string; name: string; showName?: boolean }>(), { showName: true });
 
 const style = computed(() => marketplaceStyle(props.code));
@@ -20,6 +20,6 @@ const style = computed(() => marketplaceStyle(props.code));
         >
             {{ style.initial }}
         </span>
-        <span v-if="showName" class="font-semibold text-ink">{{ shortMarketplaceName(name) }}</span>
+        <span v-if="showName" class="font-semibold text-ink">{{ name }}</span>
     </span>
 </template>

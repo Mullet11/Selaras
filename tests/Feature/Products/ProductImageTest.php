@@ -29,7 +29,6 @@ function dataProdukFoto(array $override = []): array
         'price' => 45000,
         'min_stock' => 5,
         'initial_stock' => 10,
-        'marketplaces' => tokoSimulasi()->pluck('id')->all(),
     ], $override);
 }
 
@@ -155,8 +154,8 @@ test('staf tidak bisa mengunggah foto produk', function () {
 });
 
 test('filter foto=belum dan jumlah pengingat hanya untuk peran yang boleh mengubah produk', function () {
-    $tanpaFoto = produkDenganStok(5, attributes: ['name' => 'A Tanpa Foto']);
-    $berFoto = produkDenganStok(5, attributes: ['name' => 'B Ada Foto']);
+    $tanpaFoto = produkDenganStok(5, ['name' => 'A Tanpa Foto']);
+    $berFoto = produkDenganStok(5, ['name' => 'B Ada Foto']);
     $berFoto->forceFill(['image_path' => 'products/contoh.png'])->save();
 
     $this->actingAs(User::factory()->role(Role::AdminGudang)->create())
@@ -176,19 +175,17 @@ test('filter foto=belum dan jumlah pengingat hanya untuk peran yang boleh mengub
         ->assertSessionHasErrors('foto');
 });
 
-test('thumbnail ikut terkirim di Stok Pusat, Simulasi, Marketplace, dan Dasbor tanpa path mentah', function () {
+test('thumbnail ikut terkirim di Stok Pusat, Integrasi Shopify, dan Dasbor tanpa path mentah', function () {
     $owner = User::factory()->role(Role::Owner)->create();
-    $product = produkDenganStok(2, attributes: ['category' => 'Makeup', 'min_stock' => 5]);
+    $product = produkDenganStok(2, ['category' => 'Makeup', 'min_stock' => 5]);
     $product->forceFill(['image_path' => 'products/lip.png'])->save();
+    hubungkanKeShopify($product);
     $url = Storage::disk('public')->url('products/lip.png');
 
     $this->actingAs($owner)->get(route('stock.index'))
         ->assertInertia(fn ($page) => $page->where('rows.data.0.image_url', $url)->where('rows.data.0.category', 'Makeup')->missing('rows.data.0.image_path'));
 
-    $this->actingAs($owner)->get(route('simulation.index'))
-        ->assertInertia(fn ($page) => $page->where('products.0.image_url', $url)->missing('products.0.image_path'));
-
-    $this->actingAs($owner)->get(route('marketplaces.index'))
+    $this->actingAs($owner)->get(route('shopify.index'))
         ->assertInertia(fn ($page) => $page->where('listings.0.image_url', $url)->missing('listings.0.image_path'));
 
     $this->actingAs($owner)->get(route('dashboard'))

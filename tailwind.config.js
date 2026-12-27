@@ -56,7 +56,7 @@ export default {
                     habis: { fg: '#A3201A', bg: '#FCE6E4', bar: '#C8322A' },
                     sinkron: { fg: '#1E4FB3', bg: '#E6EEFC', bar: '#3B6FD8' },
                 },
-                mp: { shopee: '#7A4FD6', tokopedia: '#0F7C8C', tiktok: '#B0466B' },
+                mp: { shopify: '#0F7C8C' },
 
                 // Variabel shadcn-vue (nilainya di resources/css/app.css)
                 background: 'hsl(var(--background))',

@@ -13,8 +13,7 @@ dataset('akses_halaman', [
     'produk' => ['/products', 200, 200, 200],
     'tambah produk' => ['/products/create', 200, 200, 403],
     'stok pusat' => ['/stock', 200, 200, 200],
-    'marketplace' => ['/marketplaces', 200, 200, 200],
-    'simulasi pesanan' => ['/simulation', 200, 200, 200],
+    'integrasi shopify' => ['/integrations/shopify', 200, 200, 200],
     'pesanan' => ['/orders', 200, 200, 200],
     'audit log' => ['/audit-log', 200, 403, 403],
     'pengguna' => ['/users', 200, 403, 403],
@@ -39,6 +38,22 @@ test('akses halaman sesuai peran', function (string $url, int $owner, int $admin
 test('tamu diarahkan ke login untuk semua halaman', function (string $url) {
     $this->get($url)->assertRedirect('/login');
 })->with([
-    '/', '/products', '/products/create', '/stock', '/marketplaces', '/simulation',
+    '/', '/products', '/products/create', '/stock', '/integrations/shopify',
     '/orders', '/audit-log', '/users', '/users/create', '/reports',
+]);
+
+test('halaman 403 berbahasa Indonesia dan mengarahkan kembali ke Dasbor (regresi D-05)', function () {
+    $this->actingAs(User::factory()->role(Role::Staf)->create())
+        ->get(route('audit.index'))
+        ->assertForbidden()
+        ->assertSee('Tidak berwenang')
+        ->assertSee('Kembali ke Dasbor')
+        ->assertDontSee('THIS ACTION IS UNAUTHORIZED', false);
+});
+
+test('halaman dan aksi simulasi lama sudah tidak ada', function (string $method, string $url) {
+    $this->actingAs(User::factory()->role(Role::Owner)->create())->{$method}($url)->assertNotFound();
+})->with([
+    ['get', '/simulation'], ['post', '/simulation/orders'], ['post', '/simulation/oversell-test'], ['get', '/marketplaces'],
+    ['post', '/orders/1/cancel'], ['post', '/orders/1/return'],
 ]);

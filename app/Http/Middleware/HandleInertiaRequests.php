@@ -2,7 +2,6 @@
 
 namespace App\Http\Middleware;
 
-use App\Models\Order;
 use App\Models\Product;
 use App\Models\Stock;
 use App\Models\StockMovement;
@@ -43,11 +42,9 @@ class HandleInertiaRequests extends Middleware
                 'can' => $user ? [
                     'manageProducts' => $user->can('create', Product::class),
                     'manageStock' => $user->can('restock', Stock::class),
-                    'cancelOrders' => $user->can('cancel', Order::class),
                     'viewAudit' => $user->can('viewAny', StockMovement::class),
                     'manageUsers' => $user->can('viewAny', User::class),
                     'viewReports' => $user->can('view-reports'),
-                    'oversellTest' => $user->can('oversell-test'),
                 ] : null,
             ],
             'flash' => [

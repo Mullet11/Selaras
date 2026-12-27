@@ -87,7 +87,7 @@ const cell = (v: string | number) => (typeof v === 'number' ? formatNumber(v) : 
 
         <div v-if="salesSummary" class="grid gap-4 sm:grid-cols-3">
             <StatCard label="Total omzet" :value="formatRupiah(salesSummary.revenue)" size="sm" />
-            <StatCard label="Pesanan selesai" :value="salesSummary.orders" size="sm" />
+            <StatCard label="Pesanan aktif" :value="salesSummary.orders" size="sm" />
             <StatCard label="Total unit terjual" :value="`${formatNumber(salesSummary.units)} pcs`" size="sm" />
         </div>
 
@@ -97,7 +97,7 @@ const cell = (v: string | number) => (typeof v === 'number' ? formatNumber(v) : 
         <template v-else-if="isSales && productSales">
             <div class="overflow-x-auto rounded-lg border border-line bg-surface">
                 <table class="w-full text-base">
-                    <caption class="sr-only">Penjualan per produk per toko (pesanan selesai)</caption>
+                    <caption class="sr-only">Penjualan per produk per toko (tanpa pesanan batal)</caption>
                     <thead class="border-b border-line text-left text-[13px] text-ink-muted">
                         <tr>
                             <th v-for="(h, i) in productSales.headers" :key="h" scope="col" class="whitespace-nowrap px-4 py-3 font-semibold" :class="{ 'text-right': i > 0 }">{{ h.replace(' (Rp)', '') }}</th>

@@ -2,42 +2,28 @@
 
 namespace App\Services;
 
-use App\Models\Marketplace;
 use App\Models\MarketplaceListing;
-use App\Models\Product;
 
-/**
- * Menyalin stok pusat ke listing di toko simulasi.
- * Nanti, bila terhubung ke API marketplace asli, di sinilah panggilan API ditambahkan (tech.md R6).
- */
+/** Menandai produk yang stok atau datanya perlu dikirim ke toko. Pengirimannya sendiri dikerjakan ShopifySync. */
 class MarketplaceSyncService
 {
-    /** Samakan stok semua listing satu produk dengan stok pusat. Dipanggil di dalam transaksi StockService. */
-    public function syncProduct(int $productId, int $quantity): void
+    /**
+     * Dipanggil StockService di dalam transaksi perubahan stok, jadi hanya menulis ke database:
+     * panggilan jaringan tidak boleh berjalan selama baris stok terkunci. synced_qty tidak diubah
+     * di sini karena isinya adalah angka hasil BACA dari Shopify.
+     */
+    public function markPending(int $productId): void
     {
-        MarketplaceListing::where('product_id', $productId)->update([
-            'synced_qty' => $quantity,
-            'synced_at' => now(),
-        ]);
+        MarketplaceListing::where('product_id', $productId)
+            ->where('sync_status', 'verified')
+            ->update(['sync_status' => 'pending']);
     }
 
-    /**
-     * Atur di toko mana produk tayang. Listing dibuat untuk semua toko aktif agar stoknya
-     * tetap tersinkron; toko yang tidak dicentang hanya ditandai is_listed = false.
-     *
-     * @param  list<int>  $listedMarketplaceIds
-     */
-    public function setListings(Product $product, array $listedMarketplaceIds, int $quantity): void
+    /** Dipanggil saat data produk (bukan stok) berubah, di dalam transaksi yang sama. */
+    public function markDetailsPending(int $productId): void
     {
-        foreach (Marketplace::where('is_active', true)->get() as $marketplace) {
-            MarketplaceListing::updateOrCreate(
-                ['product_id' => $product->id, 'marketplace_id' => $marketplace->id],
-                [
-                    'is_listed' => in_array($marketplace->id, $listedMarketplaceIds),
-                    'synced_qty' => $quantity,
-                    'synced_at' => now(),
-                ],
-            );
-        }
+        MarketplaceListing::where('product_id', $productId)
+            ->whereNotNull('external_variant_id')
+            ->update(['details_pending' => true]);
     }
 }

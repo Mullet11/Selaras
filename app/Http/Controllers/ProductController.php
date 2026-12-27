@@ -19,10 +19,8 @@ use Inertia\Response;
 
 class ProductController extends Controller
 {
-    public function __construct(
-        private StockService $stock,
-        private MarketplaceSyncService $sync,
-    ) {
+    public function __construct(private StockService $stock, private MarketplaceSyncService $sync)
+    {
     }
 
     public function index(Request $request): Response
@@ -46,7 +44,7 @@ class ProductController extends Controller
         $canManage = $request->user()->can('create', Product::class);
 
         $products = Product::query()
-            ->with(['stock', 'listings' => fn ($q) => $q->where('is_listed', true)])
+            ->with(['stock', 'listings'])
             ->when($filters['q'] ?? null, function ($query, $q) {
                 $query->where(fn ($w) => $w->where('name', 'ilike', "%{$q}%")->orWhere('sku', 'ilike', "%{$q}%"));
             })
@@ -81,9 +79,6 @@ class ProductController extends Controller
 
         $product = DB::transaction(function () use ($data, $request) {
             $product = Product::create($data);
-
-            // Listing dibuat lebih dulu (stok 0), lalu stok awal lewat StockService agar tercatat & tersinkron
-            $this->sync->setListings($product, $data['marketplaces'] ?? [], 0);
             $this->stock->createInitial($product, $data['initial_stock'], $request->user());
 
             return $product;
@@ -113,8 +108,9 @@ class ProductController extends Controller
 
         DB::transaction(function () use ($product, $data) {
             $product->update($data);
-            // Hanya status tayang yang berubah; stok listing tetap disamakan dengan stok pusat
-            $this->sync->setListings($product, $data['marketplaces'] ?? [], $product->stock->quantity);
+            if ($product->wasChanged(['sku', 'name', 'category', 'price'])) {
+                $this->sync->markDetailsPending($product->id);
+            }
         });
 
         if ($request->hasFile('image')) {
@@ -130,6 +126,10 @@ class ProductController extends Controller
     public function destroy(Product $product): RedirectResponse
     {
         $this->authorize('delete', $product);
+
+        if ($product->listings()->exists()) {
+            return back()->with('error', "{$product->name} masih terhubung ke Shopify. Putuskan dulu di halaman Integrasi Shopify.");
+        }
 
         $product->delete();
 

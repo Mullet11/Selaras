@@ -9,7 +9,6 @@ import SalesChart from '@/components/SalesChart.vue';
 import StatCard from '@/components/StatCard.vue';
 import { Button } from '@/components/ui/button';
 import { formatDelta, formatNumber, formatRupiah } from '@/composables/useFormat';
-import { marketplaceStyle } from '@/composables/useMarketplace';
 import { stockStatus } from '@/composables/useStockStatus';
 import AppLayout from '@/layouts/AppLayout.vue';
 import type { OrderStatus, SharedData, StockRow } from '@/types';
@@ -63,9 +62,9 @@ function openRestock(row: StockRow) {
             <StatCard label="Pesanan hari ini" :value="stats.ordersToday" :href="route('orders.index')" />
         </div>
 
-        <SalesChart title="Penjualan 7 hari per marketplace" :days="chart.days" :series="chart.series" />
+        <SalesChart title="Penjualan 7 hari" :days="chart.days" :series="chart.series" />
 
-        <div class="grid gap-6 lg:grid-cols-2">
+        <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
             <Panel title="Perlu restok" title-id="perlu-restok">
                 <template #action>
                     <Link v-if="lowStock.total > 0" :href="route('stock.index', { status: 'menipis' })" :class="linkClass">Lihat semua ({{ lowStock.total }})</Link>
@@ -104,7 +103,7 @@ function openRestock(row: StockRow) {
                         <span class="min-w-0 flex-1">
                             <span class="block truncate text-base font-semibold text-ink">{{ a.product }}</span>
                             <span class="block truncate text-sm text-ink-muted">
-                                {{ a.source_label }}<template v-if="a.marketplace_code"> {{ marketplaceStyle(a.marketplace_code).initial }}</template> · {{ a.user ?? '—' }}
+                                {{ a.source_label }} · {{ a.user ?? '—' }}
                             </span>
                         </span>
                         <span class="text-base font-semibold tabular-nums" :class="a.delta < 0 ? 'text-status-habis-fg' : 'text-status-aman-fg'">{{ formatDelta(a.delta) }}</span>
@@ -116,7 +115,7 @@ function openRestock(row: StockRow) {
                 <template #action>
                     <Link :href="route('orders.index')" :class="linkClass">Lihat semua pesanan</Link>
                 </template>
-                <p v-if="recentOrders.length === 0" class="text-sm text-ink-muted">Belum ada pesanan. Pesanan simulasi akan tampil di sini.</p>
+                <p v-if="recentOrders.length === 0" class="text-sm text-ink-muted">Belum ada pesanan. Pesanan dari Shopify akan tampil di sini.</p>
                 <ul v-else class="overflow-hidden rounded-lg border border-line">
                     <li v-for="o in recentOrders" :key="o.id" class="flex items-center gap-3 border-t border-line px-4 py-3 first:border-t-0">
                         <MarketplaceChip :code="o.marketplace_code" :name="o.marketplace_name" :show-name="false" />
